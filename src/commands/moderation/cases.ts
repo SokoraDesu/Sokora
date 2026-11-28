@@ -19,7 +19,7 @@ import { errorEmbed } from "embeds/errorEmbed";
 import ms from "enhanced-ms";
 import { capitalize } from "utils/capitalize";
 import { colorize, Sokolors } from "utils/colorize";
-import { COLLECTOR_DURATION } from "utils/constants";
+import { COLLECTOR_DURATION, MOD_ACTIONS, MOD_ACTIONS_COMMAND_FILTER } from "utils/constants";
 import { mention } from "utils/mention";
 import { handlePages, pagedButtons } from "utils/pagination";
 import { pluralOrNot } from "utils/pluralOrNot";
@@ -42,18 +42,6 @@ async function generateContainer(options: {
   disabled: boolean;
 }): Promise<ContainerBuilder> {
   const { client, cases, page, type, guildID, user, id, disabled } = options;
-  const actionsEmojis: Record<ModType, string> = {
-    WARN: "⚠️",
-    MUTE: "🔇",
-    UNMUTE: "🔊",
-    KICK: "📤",
-    BAN: "🔨",
-    UNBAN: "🔧",
-    CLEAR: "🧹",
-    LOCK: "🔒",
-    UNLOCK: "🔓",
-    SLOWDOWN: "⏳",
-  };
 
   const nothingMessage = [
     "Nothing to see here…",
@@ -72,7 +60,7 @@ async function generateContainer(options: {
         c.reason ? `**Reason**: ${c.reason}` : "*No reason provided*",
         `**Time of action**: ${mention(c.timestamp.valueOf(), "SIMPLE_TIMESTAMP")}`,
       ];
-      let title = `**${actionsEmojis[c.type as ModType]} • ${capitalize(c.type.toLowerCase())} #${c.id}**`;
+      let title = `**${MOD_ACTIONS[c.type as ModType].emoji} • ${capitalize(c.type.toLowerCase())} #${c.id}**`;
 
       if (!user)
         title += ` • ${c.type === "SLOWDOWN" || c.type === "CLEAR" ? await safeChannel(client, c.target_id) : await safeUser(client, c.target_id)}`;
@@ -130,32 +118,7 @@ export const data = new SlashCommandSubcommandBuilder()
     return string
       .setName("type")
       .setDescription("The specific type of action you’d like to see.")
-      .setChoices(
-        {
-          name: "Bans",
-          value: "BAN",
-        },
-        {
-          name: "Unbans",
-          value: "UNBAN",
-        },
-        {
-          name: "Warnings",
-          value: "WARN",
-        },
-        {
-          name: "Kicks",
-          value: "KICK",
-        },
-        {
-          name: "Mutes",
-          value: "MUTE",
-        },
-        {
-          name: "Unmutes",
-          value: "UNMUTE",
-        },
-      );
+      .setChoices(MOD_ACTIONS_COMMAND_FILTER);
   })
   .addNumberOption(option => option.setName("page").setDescription("Page number to display."));
 

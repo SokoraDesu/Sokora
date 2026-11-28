@@ -22,7 +22,9 @@ async function buildLogEmbed(options: Options): Promise<ContainerBuilder> {
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(`## ${title}`),
       new TextDisplayBuilder().setContent(["### ⁉️ • What happened", text].join("\n")),
-      new TextDisplayBuilder().setContent(`-# This is coming from ${guild.name} • ID: ${guild.id}`),
+      new TextDisplayBuilder().setContent(
+        `-# This is coming from ${guild.name} • ID: ${guild.id}\n-# Disable these DMs with \`/settings notifications\` in that server`,
+      ),
     )
     .setAccentColor(await colorize({ hue: Sokolors.Red }));
 }

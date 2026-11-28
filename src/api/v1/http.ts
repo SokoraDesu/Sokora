@@ -1,6 +1,5 @@
 import type { Client } from "discord.js";
 import { resolveEntity /* type ERROR_CODE  */ } from ".";
-import { getIdByToken } from "database/interkora";
 import { getSetting } from "database/settings";
 
 type HTTPAPI_ERROR_CODE = string;
@@ -83,6 +82,7 @@ export const server = (client: Client): ReturnType<typeof Bun.serve> => {
             detail: `Interkora token not provided.`,
           });
 
+        // @ts-expect-error: TODO: implement this (and the rest) at some point in time
         const id = await getIdByToken(token.replace("Bearer ", ""));
 
         if (!id || id.trim() == "")

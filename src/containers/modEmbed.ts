@@ -47,7 +47,7 @@ function produceVerb(action: ModType, hasRemovedSlowdown: boolean, isPast: boole
     BAN: "ban",
     UNBAN: "unban",
     LOCK: "channel lock",
-    UNLOCK: "channen unlock",
+    UNLOCK: "channel unlock",
     SLOWDOWN: "slowdown",
     CLEAR: "clear",
   } as Record<typeof action, string>;

@@ -42,7 +42,7 @@ export const data = new SlashCommandSubcommandBuilder()
     return bool
       .setName("silent")
       .setDescription(
-        "If true, the message saying you slowed the channel won’t be visible (overrides the server setting).",
+        "If true, the message saying you slowed the channel won’t be sent (overrides the server setting).",
       );
   });
 

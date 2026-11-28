@@ -433,6 +433,9 @@ export interface SingleObjectSetting extends ObjectBase {
 
 export interface IterableObjectSetting extends ObjectBase {
   iterable: true;
+  properties: ObjectBase["properties"] & {
+    $: SingleSettingDefinition & { type: "TEXT"; desc: "(Internal)"; val: "" };
+  };
   /**
   Sorting callback for the OBJECT list. Passed to `Array#toSorted`.
   */

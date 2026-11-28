@@ -53,8 +53,3 @@ export async function addRequestor(
 ): Promise<void> {
   await db`INSERT INTO itk_requestors ("guild_id", "entity_id", "entity_type") VALUES (${guild_id}, ${entity_id}, ${entity_type});`;
 }
-
-export async function getIdByToken(token: string): Promise<string | undefined> {
-  const found = await db<string>`SELECT entity_id FROM itk_registrations WHERE token = ${token};`;
-  return found ?? undefined;
-}

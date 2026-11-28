@@ -43,12 +43,12 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
 
   const reason = interaction.options.getString("reason");
   const channelOption = interaction.options.getChannel("channel");
-  let target = await safeChannel(interaction.guild, interaction.channel.id);
-  if (channelOption) target = await safeChannel(interaction.guild, channelOption.id);
+  let targetChannel = await safeChannel(interaction.guild, interaction.channel.id);
+  if (channelOption) targetChannel = await safeChannel(interaction.guild, channelOption.id);
   const amount = interaction.options.getNumber("amount", true);
 
   const targetUser = interaction.options.getUser("user") ?? undefined;
-  if (!target.isTextBased() || target.isDMBased())
+  if (!targetChannel.isTextBased() || targetChannel.isDMBased())
     return await errorEmbed(false, {
       interaction,
       title: "You have provided a channel that can’t have messages to clear.",
@@ -58,7 +58,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
     targetUser,
     amount,
     reason,
-    target,
+    target: targetChannel,
     moderator: interaction.user,
   });
 

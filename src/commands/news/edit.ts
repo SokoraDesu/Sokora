@@ -25,8 +25,15 @@ export const data = new SlashCommandSubcommandBuilder()
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);
 
+  const member = await safeMember(interaction.guild, interaction.user.id);
+
+  if (member.permissions.has("ManageGuild"))
+    return await errorEmbed(false, {
+      title: "You can’t execute this command.",
+      reason: "You need the **Manage Server** permission.",
+    });
+
   const id = interaction.options.getNumber("id", true);
-  const user = await safeMember(interaction.guild, interaction.user.id);
   const guild = interaction.guild;
   const previousPost = await getNews(guild.id, id);
   if (!previousPost)
@@ -52,7 +59,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
     const rawBody = modalInteraction.fields.getTextInputValue("body");
 
     const result = await edit({
-      userMember: user,
+      userMember: member,
       rawBody,
       rawTitle,
       previousPost,

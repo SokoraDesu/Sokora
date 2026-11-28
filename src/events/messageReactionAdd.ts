@@ -78,7 +78,9 @@ export default (async function run(reaction, user) {
 
   if (!content && attachments.size === 0) return;
 
-  if (reaction.emoji.name == "🥔") return;
+  // TODO: emoji setting for hot potato (when added)
+  // + precondition to avoid mixing with starboard emoji
+  // if (reaction.emoji.name == "🥔") return;
 
   const starEmoji = await getSetting(guild.id, "starboard", "emoji");
   if (reaction.emoji.name != starEmoji) return;

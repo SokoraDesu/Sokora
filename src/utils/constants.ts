@@ -1,5 +1,6 @@
 import { type ActivityType, type ClientOptions, Partials } from "discord.js";
 import packageJson from "../../package.json" with { type: "json" };
+import type { ModType } from "database/moderation";
 
 /* eslint-disable unicorn/consistent-boolean-name */
 export const MILLISEC_15M = 900_000;
@@ -69,3 +70,59 @@ export const CLIENT_PAYLOAD = (activityText: string, activityType: ActivityType)
     ],
   };
 };
+
+export const MOD_ACTIONS: Record<
+  ModType,
+  {
+    emoji: string;
+    name: string;
+  }
+> = {
+  WARN: {
+    emoji: "⚠️",
+    name: "Warnings",
+  },
+  MUTE: {
+    emoji: "🔇",
+    name: "Mutes",
+  },
+  UNMUTE: {
+    emoji: "🔊",
+    name: "Unmutes",
+  },
+  KICK: {
+    emoji: "📤",
+    name: "Kicks",
+  },
+  BAN: {
+    emoji: "🔨",
+    name: "Bans",
+  },
+  UNBAN: {
+    emoji: "🔧",
+    name: "Unbans",
+  },
+  CLEAR: {
+    emoji: "🧹",
+    name: "Clears",
+  },
+  LOCK: {
+    emoji: "🔒",
+    name: "Locks",
+  },
+  UNLOCK: {
+    emoji: "🔓",
+    name: "Unlocks",
+  },
+  SLOWDOWN: {
+    emoji: "⏳",
+    name: "Slowdowns",
+  },
+};
+
+export const MOD_ACTIONS_COMMAND_FILTER = Object.entries(MOD_ACTIONS).map(([key, action]) => {
+  return {
+    name: action.name,
+    value: key,
+  };
+});

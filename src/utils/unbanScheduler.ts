@@ -1,4 +1,4 @@
-import { createCase, getPendingBans } from "database/moderation";
+import { getPendingBans } from "database/moderation";
 import {
   type Client,
   ContainerBuilder,
@@ -9,10 +9,11 @@ import {
 import { errorEmbed } from "embeds/errorEmbed";
 import { colorize, Sokolors } from "./colorize";
 import { logChannel } from "./logChannel";
-import { safeGuild } from "./safeThings";
+import { safeGuild, safeUser } from "./safeThings";
 import { mention } from "./mention";
 import { MILLISEC_1H } from "./constants";
 import { client } from "botfile";
+import { unban } from "features/mod/unban";
 
 const scheduledUnbans = new Map<string, Timer>();
 
@@ -34,20 +35,20 @@ async function unbanUser(
     });
   }
 
-  caseId ??= (await getPendingBans(Date.now() - MILLISEC_1H)).find(
-    ban => ban.target_id == target.id,
-  )?.id;
-  const unbanReason = `Temporary ban by <@${moderator_id}> has expired (cf. case ${caseId})`;
-  // idk how can client.user be null but ok - @Golem642
-  // client can be accessed before running Client#login(), in which case user IS null
-  // anyways this was never the case so i fixed the type - @zakahacecosas
-  await createCase(guild, target, "UNBAN", client.user, unbanReason);
+  const reason = `Temporary ban by <@${moderator_id}> has expired (cf. case ${caseId})`;
 
-  await guild.members.unban(target.id, unbanReason);
+  await unban({
+    guild,
+    moderator: await safeUser(guild.client, moderator_id),
+    isSilent: false,
+    target: await safeUser(guild.client, target_id),
+    reason,
+  });
+
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(`## Unbanned ${mention(target.id, "USER")}`),
-      new TextDisplayBuilder().setContent(unbanReason),
+      new TextDisplayBuilder().setContent(reason),
       new TextDisplayBuilder().setContent(`-# User ID: ${target.id}`),
     )
     .setAccentColor(await colorize({ hue: Sokolors.Green }));
