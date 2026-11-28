@@ -14,10 +14,6 @@
 
 Sokora is a multipurpose Discord bot that lets you manage your servers easily. It has moderation, leveling, and news functionality among other features, and even a set of easter eggs for the chat to stay fun.
 
-### Features
-
-- Moderation
-
 [Invite link](https://discord.com/oauth2/authorize?client_id=873918300726394960&permissions=1374658340983&integration_type=0&scope=bot+applications.commands)
 
 ## Contributing
