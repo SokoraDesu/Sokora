@@ -3,10 +3,10 @@
 
 <div align="center">
 
-![Sokora’s banner](static/banner.png)
+![Sokora’s banner](static/banner.avif)
 
-[![Discord Badge](https://img.shields.io/discord/903852579837059113?color=5865F2&logo=discord&logoColor=white)](https://discord.gg/c6C25P4BuY)
-[![Invite Bot](https://img.shields.io/badge/bot-Invite%20the%20bot%20here!-blue)](https://ptb.discord.com/api/oauth2/authorize?client_id=873918300726394960&permissions=8&scope=bot%20applications.commands)
+[![Join our server](https://img.shields.io/discord/903852579837059113?color=5865F2&logo=discord&logoColor=white)](https://discord.gg/c6C25P4BuY)
+[![Invite Bot](https://img.shields.io/badge/bot-Invite%20the%20bot%20here!-blue)](https://discord.com/oauth2/authorize?client_id=873918300726394960&permissions=1374658340983&integration_type=0&scope=bot+applications.commands)
 
 </div>
 
@@ -14,8 +14,12 @@
 
 Sokora is a multipurpose Discord bot that lets you manage your servers easily. It has moderation, leveling, and news functionality among other features, and even a set of easter eggs for the chat to stay fun.
 
-**Please note that Sokora is currently unstable, so it might have issues.**
+[Invite link](https://discord.com/oauth2/authorize?client_id=873918300726394960&permissions=1374658340983&integration_type=0&scope=bot+applications.commands)
 
 ## Contributing
 
-While we’re developing the bot, you can [help us](CONTRIBUTING.md) if you find any bugs.
+The bot is under continuous development, and any contributions to it are welcome. Check [CONTRIBUTING.md](./CONTRIBUTING.md) for more information.
+
+## License
+
+Sokora’s open source code is licensed under the terms of the GNU AGPL version 3. See `LICENSE` on this repository for more information.
