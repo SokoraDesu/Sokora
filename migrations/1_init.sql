@@ -70,6 +70,6 @@ CREATE TABLE IF NOT EXISTS itk_held_moderation (
   entity_id TEXT NOT NULL,
   timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   mod_payload JSONB NOT NULL,
-  guid TEXT NOT NULL,
+  guid TEXT NOT NULL PRIMARY KEY,
   action TEXT NOT NULL
 );
