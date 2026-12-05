@@ -18,7 +18,7 @@ Sokora is a multipurpose Discord bot that lets you manage your servers easily. I
 
 ## Contributing
 
-The bot is under continuous development, and any contributions to it are welcome. Check [CONTRIBUTING.md](./CONTRIBUTING.md) for more information. 
+The bot is under continuous development, and any contributions to it are welcome. Check [CONTRIBUTING.md](./CONTRIBUTING.md) for more information.
 
 ## License
 

@@ -17,7 +17,16 @@ import { loadEasterEggs, loadEvents } from "handlers/events";
 import fs from "node:fs";
 import pLimit from "p-limit";
 import { colorize, Sokolors } from "utils/colorize";
-import { IS_CANARY, MILLISEC_30M, MILLISEC_12H, TOKEN, TOPGG_TOKEN, CLIENT_PAYLOAD } from "const";
+import {
+  IS_CANARY,
+  MILLISEC_30M,
+  MILLISEC_12H,
+  TOKEN,
+  TOPGG_TOKEN,
+  CLIENT_PAYLOAD,
+  MUST_FORCE_DB_RESET,
+  MUST_MIGRATE_V03V04,
+} from "const";
 import { mention } from "utils/mention";
 import { safeAlertChannel, safeUser } from "utils/safeThings";
 import type { GHCommit } from "types";
@@ -219,7 +228,7 @@ if (import.meta.main) {
     appendLog("startup");
 
     // Needs to be executed before anything else (since some things like rescheduleUnbans needs a DB in the first place)
-    await updateDatabase(process.argv.includes("force-db-reset"));
+    await updateDatabase(MUST_FORCE_DB_RESET, MUST_MIGRATE_V03V04);
     await Promise.all([
       loadEvents(client),
       loadEasterEggs(),

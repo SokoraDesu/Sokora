@@ -1,33 +1,33 @@
 CREATE TABLE IF NOT EXISTS settings (
-  guild_id TEXT,
-  key TEXT,
+  guild_id TEXT NOT NULL,
+  key TEXT NOT NULL,
   value TEXT,
   parameters JSONB,
   PRIMARY KEY (guild_id, key)
 );
 
 CREATE TABLE IF NOT EXISTS user_settings (
-  user_id TEXT,
-  key TEXT,
+  user_id TEXT NOT NULL,
+  key TEXT NOT NULL,
   value TEXT,
   PRIMARY KEY (user_id, key)
 );
 
 CREATE TABLE IF NOT EXISTS leveling (
-  guild_id TEXT,
-  user_id TEXT,
-  xp INTEGER,
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  xp INTEGER NOT NULL,
   PRIMARY KEY (guild_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS moderation (
   guild_id TEXT NOT NULL,
-  target_id TEXT,
+  target_id TEXT NOT NULL,
   type TEXT NOT NULL,
   moderator_id TEXT,
   reason TEXT,
   id INTEGER NOT NULL,
-  timestamp TIMESTAMPTZ,
+  timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   expires_at TIMESTAMPTZ,
   PRIMARY KEY (guild_id, id)
 );
