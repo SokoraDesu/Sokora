@@ -25,7 +25,7 @@ import {
   TOPGG_TOKEN,
   CLIENT_PAYLOAD,
   MUST_FORCE_DB_RESET,
-  MUST_MIGRATE_V03V04,
+  // MUST_MIGRATE_V03V04,
 } from "const";
 import { mention } from "utils/mention";
 import { safeAlertChannel, safeUser } from "utils/safeThings";
@@ -154,7 +154,7 @@ if (import.meta.main) {
       })
       .join("\n");
 
-    const timestamp = mention(lastShutdown.valueOf(), "DEFAULT_TIMESTAMP");
+    const timestamp = mention(lastShutdown.epochMilliseconds, "DEFAULT_TIMESTAMP");
     const limit = pLimit(CANARY_MSG_BATCH_SIZE);
 
     console.log(
@@ -228,7 +228,7 @@ if (import.meta.main) {
     appendLog("startup");
 
     // Needs to be executed before anything else (since some things like rescheduleUnbans needs a DB in the first place)
-    await updateDatabase(MUST_FORCE_DB_RESET, MUST_MIGRATE_V03V04);
+    await updateDatabase(MUST_FORCE_DB_RESET /*, MUST_MIGRATE_V03V04*/);
     await Promise.all([
       loadEvents(client),
       loadEasterEggs(),

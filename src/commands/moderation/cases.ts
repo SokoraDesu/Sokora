@@ -58,7 +58,7 @@ async function generateContainer(options: {
       const value = [
         `**Moderator**: ${(await safeUser(client, c.moderator_id)).username}`,
         c.reason ? `**Reason**: ${c.reason}` : "*No reason provided*",
-        `**Time of action**: ${mention(c.timestamp.valueOf(), "SIMPLE_TIMESTAMP")}`,
+        `**Time of action**: ${mention(c.timestamp.epochMilliseconds, "SIMPLE_TIMESTAMP")}`,
       ];
       let title = `**${MOD_ACTIONS[c.type as ModType].emoji} • ${capitalize(c.type.toLowerCase())} #${c.id}**`;
 

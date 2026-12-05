@@ -351,9 +351,13 @@ async function runGetter(getter: ParsedGetter): Promise<[SupportedRetrievalForma
         throw new Error("No action.operand in " + Bun.YAML.stringify(getter));
 
       return Stringify(
-        cases.filter(c =>
-          isOpThan(getter.action.operand as CmpOperand, c.timestamp.valueOf() / 1000, comparable),
-        ),
+        cases.filter(c => {
+          return isOpThan(
+            getter.action.operand as CmpOperand,
+            c.timestamp.epochMilliseconds / 1000,
+            comparable,
+          );
+        }),
       );
     }
 
@@ -524,7 +528,9 @@ async function runQuery(out: ParsedQueryOperand): Promise<string> {
       reqs.length === 0
         ? "[]"
         : reqs
-            .map(k => `${k.entity_id} ${mention(k.timestamp.valueOf(), "DETAILED_TIMESTAMP")}`)
+            .map(
+              k => `${k.entity_id} ${mention(k.timestamp.epochMilliseconds, "DETAILED_TIMESTAMP")}`,
+            )
             .join("\n");
     return text;
   }

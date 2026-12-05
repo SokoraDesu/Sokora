@@ -43,7 +43,7 @@ export async function newsEmbed(
 
   const news = await getNews(guild.id, id);
   const media = willEdit ? news?.image_url : image_url;
-  const timestamp = willEdit ? news?.created_at.valueOf() : Date.now();
+  const timestamp = willEdit ? news?.created_at.epochMilliseconds : Date.now();
   if (!timestamp) throw new Error("this should never happen");
 
   const container = new ContainerBuilder()
