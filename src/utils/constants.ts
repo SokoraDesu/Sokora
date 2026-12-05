@@ -126,3 +126,6 @@ export const MOD_ACTIONS_COMMAND_FILTER = Object.entries(MOD_ACTIONS).map(([key,
     value: key,
   };
 });
+
+export const MUST_FORCE_DB_RESET = process.env.MUST_FORCE_DB_RESET === "true";
+export const MUST_MIGRATE_V03V04 = process.env.MUST_MIGRATE_V03V04 === "true";

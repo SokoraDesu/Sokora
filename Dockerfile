@@ -11,5 +11,6 @@ COPY cli ./cli
 COPY src ./src
 COPY migrations ./migrations
 COPY tests ./tests
+# COPY data.db ./data.db
 
 CMD ["bun", "dev"]
