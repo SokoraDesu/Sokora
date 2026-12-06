@@ -46,8 +46,14 @@ async function method(
 
   if (error) return fail(errorToFeature(error));
 
+  const expiresAt = durationMillisec
+    ? Temporal.Now.instant().add({
+        milliseconds: durationMillisec,
+      })
+    : undefined;
+
   const [caseId] = await Promise.all([
-    createCase(guild, target, "BAN", moderator, reason),
+    createCase(guild, target, "BAN", moderator, reason, expiresAt),
     guild.members.ban(target.id, {
       reason: reason ?? undefined,
       deleteMessageSeconds: delMessageSeconds,
@@ -66,9 +72,7 @@ async function method(
     action: "BAN",
     duration: durationMillisec ?? undefined,
     shouldDm: isMember,
-    expiresAt: durationMillisec
-      ? Temporal.Instant.fromEpochMilliseconds(durationMillisec)
-      : undefined,
+    expiresAt,
     isSilent,
     reason,
     title: `Banned ${target.username}.`,

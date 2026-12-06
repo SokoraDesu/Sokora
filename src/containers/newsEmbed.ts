@@ -19,22 +19,25 @@ import { safeRole } from "utils/safeThings";
 // TODO: check if i can MVC/improve/refactor this or not
 export async function newsEmbed(
   guild: Guild,
-  newsOptions: {
-    title: string;
-    body: string;
-    author_id: string;
-    id: number;
-    image_url?: string;
-    categoryRoles?: string[];
-  },
-  willEdit?: boolean,
-  viewOptions?: {
-    pages: number;
-    page: number;
-    isDisabled: boolean;
-    willShowCategories: boolean;
+  options: {
+    newsOptions: {
+      title: string;
+      body: string;
+      author_id: string;
+      id: number;
+      image_url?: string;
+      categoryRoles?: string[];
+    };
+    willEdit?: boolean;
+    viewOptions?: {
+      pages: number;
+      page: number;
+      isDisabled: boolean;
+      willShowCategories: boolean;
+    };
   },
 ): Promise<ContainerBuilder> {
+  const { newsOptions, viewOptions, willEdit } = options;
   const { title, body, author_id, id, image_url, categoryRoles } = newsOptions;
   const roles = categoryRoles ?? (await getSetting(guild.id, "news", "role"));
   const rolesToSend: string[] = roles

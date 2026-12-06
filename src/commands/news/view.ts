@@ -30,11 +30,15 @@ async function getContainer(
 ): Promise<ContainerBuilder> {
   const { author_id, title, body, id, image_url } = post;
 
-  return await newsEmbed(guild, { title, body, author_id, id, image_url }, false, {
-    pages,
-    page,
-    isDisabled,
-    willShowCategories: true,
+  return await newsEmbed(guild, {
+    newsOptions: { title, body, author_id, id, image_url },
+    willEdit: false,
+    viewOptions: {
+      pages,
+      page,
+      isDisabled,
+      willShowCategories: true,
+    },
   });
 }
 

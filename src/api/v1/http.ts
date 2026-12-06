@@ -82,8 +82,8 @@ export const server = (client: Client): ReturnType<typeof Bun.serve> => {
             detail: `Interkora token not provided.`,
           });
 
-        // @ts-expect-error: TODO: implement this (and the rest) at some point in time
-        const id = await getIdByToken(token.replace("Bearer ", ""));
+        // TODO: implement this (and the rest) at some point in time
+        const id = " "; // await getIdByToken(token.replace("Bearer ", ""));
 
         if (!id || id.trim() == "")
           return respond({

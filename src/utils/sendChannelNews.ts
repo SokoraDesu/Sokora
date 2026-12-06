@@ -48,12 +48,14 @@ export async function sendChannelNews(
   const message = await channel.send({
     components: [
       await newsEmbed(guild, {
-        title,
-        body,
-        author_id,
-        id,
-        image_url,
-        categoryRoles: category.roles,
+        newsOptions: {
+          title,
+          body,
+          author_id,
+          id,
+          image_url,
+          categoryRoles: category.roles,
+        },
       }),
     ],
     flags: "IsComponentsV2",

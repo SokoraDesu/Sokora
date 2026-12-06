@@ -3,7 +3,7 @@ import { mention } from "./mention";
 import { randomize } from "./randomize";
 import { safeMember } from "./safeThings";
 import type { Mentionable, Replacements } from "types";
-import { MADE_WITH_EMOJI } from "./constants";
+import { EMOJI_DISCORD, EMOJI_LEFT_ARROW, EMOJI_RIGHT_ARROW, MADE_WITH_EMOJI } from "./constants";
 
 export function replace(
   text: string,
@@ -14,11 +14,11 @@ export function replace(
       text: "(madeWith)",
       replacement: `Made with ${randomize(MADE_WITH_EMOJI())} by the Sokora team`,
     },
-    { text: "(leftArrow)", replacement: process.env.LEFT_ARROW ?? "⬅️" },
-    { text: "(rightArrow)", replacement: process.env.RIGHT_ARROW ?? "➡️" },
+    { text: "(leftArrow)", replacement: EMOJI_LEFT_ARROW },
+    { text: "(rightArrow)", replacement: EMOJI_RIGHT_ARROW },
     {
       text: "(discord)",
-      replacement: process.env.DISCORD ? `<:discord:${process.env.DISCORD}>` : "🏠",
+      replacement: EMOJI_DISCORD,
     },
   ];
   for (const mention of replacements)

@@ -23,6 +23,15 @@ async function unbanUser(
   moderator_id: string,
   caseId?: number,
 ): Promise<void> {
+  if (!client.guilds.cache.has(guild.id)) {
+    await errorEmbed(false, {
+      client,
+      title: `Sokora’s not in the guild ${guild.id}, yet there are scheduled bans in here.`,
+      fileName: "unbanScheduler",
+    });
+    return;
+  }
+
   let target: User;
   try {
     target = (await guild.bans.fetch(target_id)).user;
@@ -100,14 +109,14 @@ export async function rescheduleUnbans(client: Client): Promise<void> {
       await errorEmbed(true, {
         client,
         title: `Invalid expires_at value for ban: ${ban.expires_at}.`,
-
         fileName: "unbanScheduler",
       });
       continue;
     }
 
     try {
-      const guildBan = await (await safeGuild(client, ban.guild_id)).bans.fetch(ban.target_id);
+      const guild = await safeGuild(client, ban.guild_id);
+      const guildBan = await guild.bans.fetch(ban.target_id);
       console.log("Rescheduling", ban.id);
       const delay = ban.expires_at - now;
       if (delay > 0)
@@ -120,7 +129,6 @@ export async function rescheduleUnbans(client: Client): Promise<void> {
             client,
             error,
             title: `Failed to unban user ${ban.target_id} in guild ${ban.guild_id}.`,
-
             fileName: "unbanScheduler",
           });
         }

@@ -189,8 +189,6 @@ async function construct(
         checkContainer.addFileComponents(new FileBuilder().setURL("attachment://rewards.yaml"));
       }
 
-      console.debug("C");
-
       await safeEdit({
         interaction: buttonInteraction,
         editOptions: {
