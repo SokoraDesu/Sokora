@@ -64,7 +64,7 @@ if (import.meta.main) {
     appendLog(`died with status code ${code}`);
   });
 
-  client = new Client(CLIENT_PAYLOAD("your feedback!", ActivityType.Listening));
+  client = new Client(CLIENT_PAYLOAD("sokora.org!", ActivityType.Listening));
 
   const topgg = TOPGG_TOKEN ? new Topgg.Api(TOPGG_TOKEN) : null;
 

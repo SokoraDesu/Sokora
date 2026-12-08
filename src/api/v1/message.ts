@@ -102,9 +102,9 @@ function parseSokoraML(rows: string[]): unknown {
 // TODO(v0.4.1): code quality here is awful, i know, my bad
 // so is the syntax
 // i have to remake this from scratch after 0.4
-async function loop(
+function loop(
   content: string,
-): Promise<Omit<ParsedGetter | ParsedSetter | ParsedQueryOperand, "gid" | "entity">> {
+): Omit<ParsedGetter | ParsedSetter | ParsedQueryOperand, "gid" | "entity"> {
   const [firstLine, ...restOfLines] = content.split("\n");
   const cleanLine = firstLine.trim().replaceAll(/\s+/g, " ");
   const [order, key, subKey, preValue] = cleanLine.split(" ", 4);
@@ -399,7 +399,7 @@ export async function buildPayloadFromMessage(
       if (gidParameter) queryGuildId = gidParameter;
       const c = gidParameter ? _c.replaceAll(gidRegex, "") : _c;
 
-      const out = await loop(c);
+      const out = loop(c);
 
       effectiveStack.push(`@Order#${index}:${out.action.order}`);
 

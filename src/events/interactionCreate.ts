@@ -37,8 +37,7 @@ export default (async function run(interaction: Interaction) {
         fileName: command.data.name,
       });
     } catch (error_) {
-      console.error("Failed to send error message");
-      console.error(error_);
+      console.error("Failed to send error message:", error_);
     }
   }
 } as Event<"interactionCreate">);

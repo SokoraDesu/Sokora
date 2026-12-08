@@ -56,11 +56,10 @@ async function method(...parameters: MethodParameters<P, O>): Promise<FeatureOut
     return ok({ old: previousPost, updated });
   }
 
-  const embed = await newsEmbed(
-    guild,
-    { title, body, author_id: previousPost.author_id, id },
-    true,
-  );
+  const embed = await newsEmbed(guild, {
+    newsOptions: { title, body, author_id: previousPost.author_id, id },
+    willEdit: true,
+  });
 
   const [updated] = await Promise.all([
     updateNews(guild.id, id, title, body),

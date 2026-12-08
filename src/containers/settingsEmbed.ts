@@ -970,21 +970,23 @@ async function constructBaseSettingsEmbed<K extends keyof TS>(
   else {
     const actual = Object.values(await getSettingCategory(id, key));
     const defaults = Object.values(def.settings).map(setting => setting.val ?? null);
-    const buttons = [
-      new ButtonBuilder()
-        .setLabel(def.description)
-        .setCustomId("whatever")
-        .setDisabled(true)
-        .setStyle(ButtonStyle.Secondary),
-    ];
+    const buttons: ButtonBuilder[] = [];
 
     if (JSON.stringify(actual).replaceAll("[]", "null") !== JSON.stringify(defaults))
-      buttons.unshift(
+      buttons.push(
         new ButtonBuilder()
           .setLabel("Reset some or all settings")
           .setCustomId(EXEMPT_CIDs.RESET)
           .setStyle(ButtonStyle.Danger),
       );
+
+    buttons.push(
+      new ButtonBuilder()
+        .setLabel(def.description)
+        .setCustomId("whatever")
+        .setDisabled(true)
+        .setStyle(ButtonStyle.Secondary),
+    );
 
     lbl.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(buttons));
   }
@@ -1437,7 +1439,7 @@ export async function settingsEmbed<K extends keyof TS>(
             await methods.setSettingPlease(
               updatedState.key,
               updatedState.setting,
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
               updatedState.settingState as any,
             );
           }

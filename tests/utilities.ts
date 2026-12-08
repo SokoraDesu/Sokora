@@ -80,7 +80,6 @@ export function setup(): Promise<void> {
   readyPromise = new Promise<void>((resolve, reject) => {
     client.once("clientReady", async () => {
       try {
-        console.log("Slava Ukraini!");
         console.log(`Logged in as ${client.user?.tag}`);
 
         if (!DEV_GUILD_ID || !TESTER_USER_A || !TESTER_USER_B)

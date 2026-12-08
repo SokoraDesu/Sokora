@@ -25,6 +25,14 @@ export const MADE_WITH_EMOJI = (): string[] => {
     ? ["⌨️", "💻", "🖥️"]
     : ["💖", "💝", "💓", "💗", "💘", "💟", "💕", "💞"];
 };
+export const EMOJI_DISCORD: string =
+  process.env.DISCORD && process.env.DISCORD.length > 0
+    ? `<:discord:${process.env.DISCORD}>`
+    : "🏠";
+export const EMOJI_LEFT_ARROW: string =
+  process.env.LEFT_ARROW && process.env.LEFT_ARROW.length > 0 ? process.env.LEFT_ARROW : "⬅️";
+export const EMOJI_RIGHT_ARROW: string =
+  process.env.RIGHT_ARROW && process.env.RIGHT_ARROW.length > 0 ? process.env.RIGHT_ARROW : "➡️";
 
 export const TOKEN = process.env.TOKEN;
 export const TOPGG_TOKEN = process.env.TOPGG_TOKEN;

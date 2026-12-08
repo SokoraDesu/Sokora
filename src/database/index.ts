@@ -8,6 +8,8 @@ if (!DATABASE_URL) throw new Error("No DATABASE_URL");
 export const db = new SQL(DATABASE_URL);
 const migrationsDirectory = "./migrations";
 const preferredHashType = "sha1";
+const toDate = (date: Date): Temporal.Instant =>
+  new Temporal.Instant(BigInt(date.getTime()) * 1_000_000n);
 
 /**
  * Retrieves the ACTUAL values from a query result because PostgreSQL adds unwanted data at the end
@@ -22,11 +24,21 @@ export function values<T = Record<string, unknown>>(
   const actualValues: Record<string, T>[] = Object.values(queryResult).filter(
     v => v !== null && typeof v === "object" && !Array.isArray(v),
   ) as Record<string, T>[];
-  return (
+
+  const rows =
     requiresSingles && actualValues.length > 0 && Object.values(actualValues[0]).length === 1
       ? actualValues.map(v => Object.values(v)[0])
-      : actualValues
-  ) as T[];
+      : actualValues;
+
+  return rows.map(row => {
+    if (row instanceof Date) return toDate(row);
+    if (row !== null && typeof row === "object")
+      return Object.fromEntries(
+        Object.entries(row).map(([key, value]) => [key, value instanceof Date ? toDate(value) : value]),
+      );
+
+    return row;
+  }) as T[];
 }
 
 async function getHash(file: string, hashAlgo = "sha256"): Promise<string> {

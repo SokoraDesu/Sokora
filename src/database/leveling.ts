@@ -10,7 +10,8 @@ import {
   type UserLevels,
 } from "@subetedesu/honlvlimport";
 import { insertObject } from "utils/insObject";
-import { safeMembers } from "utils/safeThings";
+import { safeUser } from "utils/safeThings";
+import { mention } from "utils/mention";
 
 type Def = Satisfies<
   TableDefinition,
@@ -147,23 +148,16 @@ export async function importLevels(
   const res: string[] = [];
 
   const difficulty = await getSetting(guild.id, "leveling", "difficulty");
-  const members = await safeMembers(guild);
 
-  for (const user of members) {
-    if (user[1].user.bot) continue;
-    const imported = levels.find(lev => lev.uid == user[1].id);
-    if (!imported) {
-      res.push(
-        `${user[1].user.username} wasn’t imported (had no data saved in the imported dataset)`,
-      );
-      continue;
-    }
+  for (const entry of levels) {
+    const user = await safeUser(guild.client, entry.uid).catch(() => null);
+    if (!user) continue;
 
-    const previousXp = await getUserXp(guild.id, user[1].id);
-    const newXp = (behavior == "merge" ? previousXp : 0) + imported.current_xp;
-    await setUserXp({ guild_id: guild.id, user_id: user[1].id, xp: newXp });
+    const previousXp: number = user ? await getUserXp(guild.id, user.id) : 0;
+    const newXp: number = (behavior == "merge" ? previousXp : 0) + entry.current_xp;
+    await setUserXp({ guild_id: guild.id, user_id: user.id, xp: newXp });
     res.push(
-      `${user[1].user.username} updated from ${previousXp} XP (level ${calculateLevel({ xp: previousXp, difficulty })}) to **XP ${newXp} (level ${calculateLevel({ xp: newXp, difficulty })})**.`,
+      `${mention(user.id, "USER")}: from **${previousXp}** XP to **${newXp}** XP and level ${calculateLevel({ xp: newXp, difficulty })}`,
     );
   }
 

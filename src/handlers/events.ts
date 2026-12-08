@@ -49,8 +49,7 @@ async function handler(
         fileName,
       });
     } catch (error_) {
-      console.error("Failed to send error message");
-      console.error(error_);
+      console.error("Failed to send error message:", error_);
     }
   }
 }

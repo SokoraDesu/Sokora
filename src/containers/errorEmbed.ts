@@ -56,18 +56,6 @@ interface Options {
   extras?: Dict<string | null>;
 }
 
-function addContent(title?: string, reason?: string): string {
-  const content = [];
-  if (title) content.push(`**${title}**`);
-  if (reason) content.push(reason);
-  if (!title && !reason)
-    content.push(
-      "The bot has experienced an internal error.\nPretty please join the support server if you wish to report the issue! https://discord.gg/c6C25P4BuY",
-    );
-
-  return content.join("\n");
-}
-
 function showErrors(
   container: ContainerBuilder,
   error: Error,
@@ -136,14 +124,19 @@ async function dispatchInternally(
  * @returns A fixed-length array with the Container 1st and the attachments 2nd.
  */
 async function buildErrorEmbed(options: Options): Promise<[ContainerBuilder, AttachmentBuilder[]]> {
-  const { title, reason, fileName, extras } = options;
+  const {
+    title = "Something went wrong!",
+    reason = "The bot has experienced an internal error.\n**Pretty please join the support server if you wish to report the issue! https://discord.gg/c6C25P4BuY**",
+    fileName,
+    extras,
+  } = options;
 
   const error = errorType(options.error);
 
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent("## Something went wrong!"),
-      new TextDisplayBuilder().setContent(addContent(title, reason)),
+      new TextDisplayBuilder().setContent(`## ${title}`),
+      new TextDisplayBuilder().setContent(reason),
     )
     .setAccentColor(await colorize({ hue: Sokolors.Red }));
 
@@ -194,11 +187,16 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
   const { interaction, dmOwner } = options;
   const client = interaction?.client ?? options.client;
 
-  console.error(options.title, options.reason, isException, "eE");
-
   if (!client) throw new Error("errorEmbed cannot work without a client. This is a problem.");
 
   const error = errorType(options.error);
+  console.error(
+    isException ? "EXCEPTION" : "USER ERROR",
+    ">>>",
+    (options.title ?? "Something went wrong") + "\n",
+    (options.reason ?? "(No desc.)") + "\n",
+    error,
+  );
 
   const [container, files] = await buildErrorEmbed(options);
   const internalPayload: MessageCreateOptions = {
@@ -206,8 +204,6 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
     components: [container],
     files,
   };
-
-  console.error(error);
 
   if (isException) {
     await dispatchInternally(client, internalPayload);
@@ -326,7 +322,7 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
         const reportChannel = process.env.REPORT_CHANNEL_ID;
         if (!reportChannel) {
           console.error(error);
-          console.log(
+          console.warn(
             "hey, you don’t have REPORT_CHANNEL_ID set in .env and someone somehow reported an issue for the bot to send it to undefined :D",
           );
           halt();
