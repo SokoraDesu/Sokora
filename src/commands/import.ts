@@ -1,4 +1,9 @@
-import { Supported, type SupportedAndRewarded } from "@subetedesu/honlvlimport";
+import {
+  type LevelRewards,
+  Supported,
+  type UserLevels,
+  type SupportedAndRewarded,
+} from "@subetedesu/honlvlimport";
 import { buildLeveler, importLevels } from "database/leveling";
 import {
   ActionRowBuilder,
@@ -20,17 +25,16 @@ import {
   type User,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
-  type InteractionResponse,
-  type Message,
   type Guild,
 } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { colorize, Sokolors } from "utils/colorize";
-import { COLLECTOR_DURATION, MAX_INPUT_CHARS } from "utils/constants";
+import { MAX_INPUT_CHARS } from "utils/constants";
 import { modalSubmit } from "utils/modalSubmit";
 import { safeEdit, safeReply } from "utils/safeThings";
 import { assertInteraction } from "types";
 import { isButtonErrory } from "utils/buttonCheck";
+import { collect } from "utils/collector";
 
 export const data = new SlashCommandBuilder()
   .setName("import")
@@ -84,40 +88,46 @@ async function containerHelper(
       ),
     );
 
-  const color = await colorize({ user, avatar, hue: Sokolors.Purple });
-  const errorColor = await colorize({ user, avatar, hue: Sokolors.Red });
-  container.setAccentColor(error ? errorColor : color);
+  container.setAccentColor(
+    await colorize({ user, avatar, hue: error ? Sokolors.Red : Sokolors.Purple }),
+  );
 
   return container;
 }
 
 const SZ_LIMIT = 1500;
 
+const STAGE_2_IDS = ["merge", "overwrite", "check", "return", "back"] as const;
+
 async function construct(
   user: User,
   avatar: string,
   guild: Guild,
-  cID: string,
+  botId: keyof typeof Supported,
   container: ContainerBuilder,
   interaction: ChatInputCommandInteraction,
   buttonInteraction: ButtonInteraction,
-  reply: Message | InteractionResponse,
   apiKey?: string,
   target?: keyof typeof Supported,
   modalInteraction?: ModalSubmitInteraction,
-): Promise<void> {
-  const leveler = buildLeveler(guild.id, apiKey, target);
+  action?: (typeof STAGE_2_IDS)[number],
+  preloaded?: { levels: UserLevels[]; rewards: LevelRewards[] | null },
+): Promise<{ levels: UserLevels[]; rewards: LevelRewards[] | null }> {
+  let levels: UserLevels[];
+  let rewards: LevelRewards[] | null;
+  if (preloaded) ({ levels, rewards } = preloaded);
+  else {
+    const leveler = buildLeveler(guild.id, apiKey, target);
 
-  const levels = await leveler.GetLeaderboard(Supported[cID as keyof typeof Supported]);
-  const rewards = await leveler.GetRewards(
-    Supported[cID as keyof typeof Supported] as unknown as SupportedAndRewarded,
-  );
+    levels = await leveler.GetLeaderboard(Supported[botId]);
+    rewards = await leveler.GetRewards(Supported[botId] as unknown as SupportedAndRewarded);
+  }
 
   const bots = {
-    name: cID,
+    name: botId,
     data: [
       "- User XP",
-      `${cID === "MEE6" ? "- Level rewards if present\n" : ""}-# Settings like difficulty (which dictate the amount of XP needed to levelup) can’t be imported. Since other bots calculate levels differently and XP is updated upon sending a message, unless you adjust your difficulty to match your previous bot’s, levels might immediately change when chatting, either up or down; that’s normal.`,
+      `${botId === "MEE6" ? "- Level rewards if present\n" : ""}-# Settings like difficulty (which dictate the amount of XP needed to levelup) can’t be imported. Since other bots calculate levels differently and XP is updated upon sending a message, unless you adjust your difficulty to match your previous bot’s, levels might immediately change when chatting, either up or down; that’s normal.`,
     ].join("\n"),
   };
 
@@ -137,17 +147,16 @@ async function construct(
       ),
     );
 
-  const replyInteraction = modalInteraction ?? buttonInteraction;
+  await modalInteraction?.deferUpdate();
   await safeEdit({
-    interaction: replyInteraction,
+    interaction: buttonInteraction,
     editOptions: {
       components: [await containerHelper(switchContainer, user, avatar, { buttons: true })],
     },
   });
 
-  if (modalInteraction) await reply.delete();
   let content;
-  switch (cID) {
+  switch (action) {
     case "back": {
       await safeEdit({ interaction, editOptions: { components: [container] } });
       break;
@@ -209,7 +218,7 @@ async function construct(
     }
     case "merge":
     case "overwrite": {
-      content = `## ${cID == "merge" ? "Updating" : "Overwriting"} data for all users…`;
+      content = `## ${action == "merge" ? "Updating" : "Overwriting"} data for all users…`;
       await safeEdit({
         interaction: buttonInteraction,
         editOptions: {
@@ -217,7 +226,7 @@ async function construct(
         },
       });
 
-      const res = await importLevels(guild, levels, cID);
+      const res = await importLevels(guild, levels, action);
 
       content = `## Done!\n${res.join("\n")}`;
       await safeEdit({
@@ -226,8 +235,11 @@ async function construct(
           components: [await containerHelper(new ContainerBuilder(), user, avatar, { content })],
         },
       });
+      break;
     }
   }
+
+  return { levels, rewards };
 }
 
 const bots: { content: string; id: keyof typeof Supported; userID: string }[] = [
@@ -280,80 +292,115 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
     return;
   }
 
-  const collector = reply?.createMessageComponentCollector({ time: COLLECTOR_DURATION });
-  collector.on("collect", async (buttonInteraction: ButtonInteraction) => {
-    if (await isButtonErrory({ i: buttonInteraction, interaction, reply })) return;
+  let chosenBot: keyof typeof Supported | undefined;
+  let apiKey: string | undefined;
+  let cached: Awaited<ReturnType<typeof construct>> | undefined;
 
-    collector.resetTimer({ time: COLLECTOR_DURATION });
-    const cID = buttonInteraction.customId;
-    if (cID === "please") return;
+  collect(
+    interaction,
+    reply,
+    async (buttonInteraction: ButtonInteraction, _, resetTimer) => {
+      if (await isButtonErrory({ i: buttonInteraction, interaction, reply })) return;
 
-    if (cID === "MEE6") {
-      await construct(
-        user,
-        avatar,
-        interaction.guild,
-        cID,
-        container,
-        interaction,
-        buttonInteraction,
-        reply,
-      );
-      return;
-    }
+      resetTimer();
+      const cID = buttonInteraction.customId;
+      if (cID === "please") return;
 
-    if (!["TATSU", "AMARI", "LURKR"].includes(cID)) return;
+      // check before for stage 2 (merge/overwrite/check/etc.)
+      if ((STAGE_2_IDS as readonly string[]).includes(cID)) {
+        // shouldn't ever happen
+        if (!chosenBot || !cached) return;
 
-    const modal = new ModalBuilder()
-      .setCustomId(cID)
-      .setTitle(`•  API key to import`)
-      .addLabelComponents(
-        new LabelBuilder()
-          .setLabel("Value")
-          .setDescription(
-            `You should have an API key from ${cID}. Don’t know how to get it? Check /help.`,
-          )
-          .setTextInputComponent(
-            new TextInputBuilder()
-              .setCustomId("setting")
-              .setPlaceholder("Type in the value")
-              .setMaxLength(MAX_INPUT_CHARS)
-              .setStyle(TextInputStyle.Paragraph)
-              .setRequired(true),
-          ),
-      );
+        await construct(
+          user,
+          avatar,
+          interaction.guild,
+          chosenBot,
+          container,
+          interaction,
+          buttonInteraction,
+          apiKey,
+          chosenBot,
+          undefined,
+          cID as (typeof STAGE_2_IDS)[number],
+          cached,
+        );
 
-    await buttonInteraction.showModal(modal);
-    const modalInteraction = await modalSubmit(buttonInteraction, modal, "import.ts");
-    collector.resetTimer({ time: COLLECTOR_DURATION });
-    if (!modalInteraction) return;
+        if (cID === "back") {
+          chosenBot = undefined;
+          apiKey = undefined;
+          cached = undefined;
+        }
+        return;
+      }
 
-    try {
-      await construct(
-        user,
-        avatar,
-        interaction.guild,
-        cID,
-        container,
-        interaction,
-        buttonInteraction,
-        reply,
-        modalInteraction.fields.getTextInputValue("setting"),
-        cID as keyof typeof SupportedAndRewarded,
-        modalInteraction,
-      );
-    } catch (error) {
-      return await collapse(error, interaction);
-    }
-  });
+      if (cID === "MEE6") {
+        chosenBot = "MEE6";
+        apiKey = undefined;
+        cached = await construct(
+          user,
+          avatar,
+          interaction.guild,
+          cID,
+          container,
+          interaction,
+          buttonInteraction,
+        );
+        return;
+      }
 
-  collector.on("end", async (_, reason) => {
-    if (reason === "bot_chosen") return;
-    try {
-      await interaction.deleteReply();
-    } catch (error) {
-      if (Error.isError(error) && error.message.toLowerCase().includes("unknown message")) return;
-      throw error;
-    }
-  });
+      if (!["TATSU", "AMARI", "LURKR"].includes(cID)) return;
+
+      const modal = new ModalBuilder()
+        .setCustomId(cID)
+        .setTitle(`•  API key to import`)
+        .addLabelComponents(
+          new LabelBuilder()
+            .setLabel("Value")
+            .setDescription(
+              `You should have an API key from ${cID}. Don’t know how to get it? Check /help.`,
+            )
+            .setTextInputComponent(
+              new TextInputBuilder()
+                .setCustomId("setting")
+                .setPlaceholder("Type in the value")
+                .setMaxLength(MAX_INPUT_CHARS)
+                .setStyle(TextInputStyle.Paragraph)
+                .setRequired(true),
+            ),
+        );
+
+      const modalInteraction = await modalSubmit(buttonInteraction, modal, "import.ts");
+      resetTimer();
+      if (!modalInteraction) return;
+
+      try {
+        apiKey = modalInteraction.fields.getTextInputValue("setting");
+        chosenBot = cID as keyof typeof Supported;
+        cached = await construct(
+          user,
+          avatar,
+          interaction.guild,
+          cID as keyof typeof Supported,
+          container,
+          interaction,
+          buttonInteraction,
+          apiKey,
+          cID as keyof typeof SupportedAndRewarded,
+          modalInteraction,
+        );
+      } catch (error) {
+        return await collapse(error, interaction);
+      }
+    },
+    async (_, reason) => {
+      if (reason === "bot_chosen") return;
+      try {
+        await interaction.deleteReply();
+      } catch (error) {
+        if (Error.isError(error) && error.message.toLowerCase().includes("unknown message")) return;
+        throw error;
+      }
+    },
+  );
 }
