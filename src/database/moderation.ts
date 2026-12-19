@@ -2,6 +2,7 @@ import type { Channel, Guild, User } from "discord.js";
 import { db, values } from ".";
 import type { Satisfies, TableDefinition, TypeOfDefinition } from "types";
 import { insertObject } from "utils/insObject";
+import { MILLISEC_12H } from "utils/constants";
 
 export type Case = Satisfies<
   TableDefinition,
@@ -35,14 +36,14 @@ export async function createCase(
   moderator: User,
   reason: string | null,
   expires_at?: Temporal.Instant,
-): Promise<number> {
+): Promise<TypeOfDefinition<Case>> {
   const id: number =
     (values<number>(
       await db`SELECT id FROM moderation WHERE "guild_id" = ${guild.id} ORDER BY "id" DESC LIMIT 1;`,
       true,
     )[0] ?? 0) + 1;
 
-  await insertObject<Case>("moderation", {
+  const newCase: TypeOfDefinition<Case> = {
     guild_id: guild.id,
     target_id: target.id,
     type: modType,
@@ -51,8 +52,9 @@ export async function createCase(
     id,
     timestamp: Temporal.Now.instant(),
     expires_at,
-  }); // Rare conflict possible if two mods add a case at the approx same moment ?
-  return id;
+  };
+  await insertObject<Case>("moderation", newCase); // Rare conflict possible if two mods add a case at the approx same moment ?
+  return newCase;
 }
 
 export async function listGuildCases(
@@ -115,9 +117,21 @@ export async function removeCase(guildID: string | number, id: number): Promise<
 }
 
 export async function getPendingBans(
-  currentTimeMillisec?: number,
-): Promise<TypeOfDefinition<Case>[]> {
-  return values<TypeOfDefinition<Case>>(
-    await db`SELECT * FROM moderation WHERE "type" = ${"BAN"} AND expires_at IS NOT NULL ${currentTimeMillisec ? db`AND expires_at > ${Temporal.Instant.fromEpochMilliseconds(currentTimeMillisec).toString()}` : db``} ORDER BY guild_id;`,
+  now: Temporal.Instant,
+): Promise<{ timeLeft: number; payload: TypeOfDefinition<Case> }[]> {
+  const data = values<TypeOfDefinition<Case>>(
+    await db`SELECT * FROM moderation WHERE "type" = ${"BAN"} AND expires_at IS NOT NULL ORDER BY guild_id;`,
   );
+  return data
+    .map(payload => {
+      if (!payload.expires_at) return null;
+      const timeLeft = now.until(payload.expires_at).total("milliseconds");
+      return timeLeft < MILLISEC_12H
+        ? {
+            timeLeft,
+            payload,
+          }
+        : null;
+    })
+    .filter(item => item != null);
 }

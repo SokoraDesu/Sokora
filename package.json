@@ -13,12 +13,12 @@
     "dev": "bun --watch ./src/bot.ts",
     "start": "bun ./src/index.ts",
     "start:docker": "sudo docker compose down && sudo docker compose up --build --watch --remove-orphans",
-    "ql": "bun fmt; bun check; eslint . --fix --no-warn-ignored"
+    "ql": "bun fmt; bun lint --type-aware --type-check --fix --no-warn-ignored --allow-unsupported"
   },
   "dependencies": {
     "@subetedesu/honlvlimport": "npm:@jsr/subetedesu__honlvlimport@^2.0.0",
     "@top-gg/sdk": "^4.0.0",
-    "chart.js": "^4.6.2",
+    "chart.js": "^4.6.3",
     "chartjs-node-canvas": "^5.0.0",
     "colorthief": "^3.5.0",
     "discord.js": "^14.28.1",
@@ -31,13 +31,13 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/git-diff": "^2.0.7",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "bun-types": "^1.4.5",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-tsdoc": "^0.5.4",
-    "eslint-plugin-unicorn": "^80.0.0",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "eslint-plugin-unicorn": "^81.0.2",
+    "typescript": "6",
+    "typescript-eslint": "^8.76.0"
   }
 }

@@ -40,7 +40,7 @@ async function method(
       reason: "The channel is already locked.",
     });
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, channel, "LOCK", moderator, reason),
     channel.permissionOverwrites.create(guild.id, {
       SendMessages: false,
@@ -53,7 +53,7 @@ async function method(
   return ok({
     title: "Locked a channel",
     reason,
-    caseId,
+    caseId: id,
     error: null,
     moderator,
     guild,

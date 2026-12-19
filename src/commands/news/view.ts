@@ -1,25 +1,29 @@
 import { listAllNews, listAllNewsInCategory, type NewsPost } from "database/news";
-import {
-  SlashCommandSubcommandBuilder,
-  type StringSelectMenuInteraction,
-  type ButtonInteraction,
-  type ChatInputCommandInteraction,
-  type ContainerBuilder,
-  type Guild,
+import type {
+  StringSelectMenuInteraction,
+  ButtonInteraction,
+  ChatInputCommandInteraction,
+  ContainerBuilder,
+  Guild,
 } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { newsEmbed } from "embeds/newsEmbed";
+import { SubcommandBuilder } from "utils/builders";
 import { isButtonErrory } from "utils/buttonCheck";
 import { COLLECTOR_DURATION } from "utils/constants";
 import { handlePages } from "utils/pagination";
 import { safeEdit } from "utils/safeThings";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("view")
-  .setDescription("View the news of this server.")
-  .addNumberOption(number =>
-    number.setName("page").setDescription("The news post that you want to see."),
-  );
+export const data = new SubcommandBuilder({
+  name: "view",
+  description: "View the news of this server.",
+  arguments: {
+    page: {
+      type: "INTEGER",
+      description: "The news post that you want to see.",
+    },
+  },
+});
 
 async function getContainer(
   guild: Guild,

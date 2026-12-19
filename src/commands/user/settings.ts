@@ -5,24 +5,21 @@ import {
   userSettingsKeys,
   type TS,
 } from "database/settings";
-import {
-  SlashCommandSubcommandBuilder,
-  SlashCommandSubcommandGroupBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import type { ChatInputCommandInteraction } from "discord.js";
 import { settingsEmbed } from "embeds/settingsEmbed";
 import { assertInteraction } from "types";
+import { SubcommandBuilder, SubcommandGroupBuilder } from "utils/builders";
 
-export const data = new SlashCommandSubcommandGroupBuilder()
-  .setName("settings")
-  .setDescription("Configure Sokora to your liking.");
-
-for (const key of userSettingsKeys)
-  data.addSubcommand(
-    new SlashCommandSubcommandBuilder()
-      .setName(key)
-      .setDescription(settingsDefinition[key].description),
-  );
+export const data = new SubcommandGroupBuilder({
+  name: "settings",
+  description: "Configure Sokora to your liking.",
+  subcommands: userSettingsKeys.map(key => {
+    return new SubcommandBuilder({
+      name: key,
+      description: settingsDefinition[key].description,
+    });
+  }) as [SubcommandBuilder],
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

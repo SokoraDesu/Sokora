@@ -1,19 +1,13 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { colorize, Sokolors } from "utils/colorize";
 import { newsModal } from "utils/newsModal";
 import { safeMember } from "utils/safeThings";
 import { assertInteraction } from "types";
 import { errorEmbed } from "embeds/errorEmbed";
 import { post } from "features/news/post";
+import { SubcommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("post")
-  .setDescription("Post your news.");
+export const data = new SubcommandBuilder({ name: "post", description: "Post your news." });
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

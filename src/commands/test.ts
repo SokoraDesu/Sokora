@@ -2,16 +2,17 @@ import {
   codeBlock,
   EmbedBuilder,
   InteractionContextType,
-  SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { colorize, Sokolors } from "utils/colorize";
 import { assertInteraction } from "types";
+import { CommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandBuilder()
-  .setName("test")
-  .setDescription("Run the Sokora test suite.")
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "test",
+  description: "Run the Sokora test suite.",
+  contexts: [InteractionContextType.Guild],
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

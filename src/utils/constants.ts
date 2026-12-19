@@ -9,7 +9,11 @@ export const MILLISEC_1H = 3_600_000;
 export const MILLISEC_6H = 21_600_000;
 export const MILLISEC_12H = 43_200_000;
 export const SECONDS_7D = 604_800;
+export const MILLISEC_1D = 86_400_000;
 export const MILLISEC_28D = 2_419_200_000;
+export const MILLISEC_60D = 5_184_000_000;
+
+export const MAX_SAFE_TIMEOUT = 2_147_483_646;
 
 /**
 240 000 milliseconds

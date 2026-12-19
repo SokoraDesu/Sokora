@@ -16,9 +16,7 @@ import {
   LabelBuilder,
   ModalBuilder,
   type ModalSubmitInteraction,
-  PermissionsBitField,
   SectionBuilder,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
@@ -35,11 +33,13 @@ import { safeEdit, safeReply } from "utils/safeThings";
 import { assertInteraction } from "types";
 import { isButtonErrory } from "utils/buttonCheck";
 import { collect } from "utils/collector";
+import { CommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandBuilder()
-  .setName("import")
-  .setDescription("Imports leveling data from another bot.")
-  .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator);
+export const data = new CommandBuilder({
+  name: "import",
+  description: "Imports leveling data from another bot.",
+  permission: "Administrator",
+});
 
 function safeStringify(object: unknown): string {
   try {

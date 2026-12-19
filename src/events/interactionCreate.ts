@@ -10,9 +10,12 @@ export default (async function run(interaction: Interaction) {
   if (!interaction.isChatInputCommand() || !interaction.guild) return;
 
   const subCommand = subCommands.find(subCommand => {
-    return subCommand.data instanceof SlashCommandSubcommandBuilder
-      ? subCommand.data.name == interaction.options.getSubcommand(false)
-      : subCommand.data.name == interaction.options.getSubcommandGroup(false);
+    return (
+      subCommand.data.name ==
+      (subCommand.data instanceof SlashCommandSubcommandBuilder
+        ? interaction.options.getSubcommand(false)
+        : interaction.options.getSubcommandGroup(false))
+    );
   });
 
   const command =

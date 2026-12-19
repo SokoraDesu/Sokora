@@ -37,7 +37,7 @@ async function method(
       reason: "The user was never muted.",
     });
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, targetUser, "UNMUTE", moderator, reason),
     target?.edit({ communicationDisabledUntil: null }),
   ]);
@@ -50,7 +50,7 @@ async function method(
     title: `Unmuted ${target.user.username}`,
     reason,
     isSilent,
-    caseId,
+    caseId: id,
     error: null,
   });
 }

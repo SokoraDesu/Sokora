@@ -1,4 +1,4 @@
-import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from "discord.js";
+import type { ChatInputCommandInteraction } from "discord.js";
 import { assertInteraction } from "types";
 import {
   ActionRowBuilder,
@@ -13,6 +13,7 @@ import { isButtonErrory } from "utils/buttonCheck";
 import { collect } from "utils/collector";
 import { colorize, Sokolors } from "utils/colorize";
 import { randomize } from "utils/randomize";
+import { SubcommandBuilder } from "utils/builders";
 
 type RPSChoice = "rock" | "paper" | "scissors";
 const rpsChoices: RPSChoice[] = ["rock", "paper", "scissors"];
@@ -31,10 +32,17 @@ function getWinner(choice1: RPSChoice, choice2: RPSChoice): 0 | 1 | 2 {
     : 2;
 }
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("rps")
-  .setDescription("Play rock paper scissors.")
-  .addUserOption(option => option.setName("opponent").setDescription("The user to play against."));
+export const data = new SubcommandBuilder({
+  name: "rps",
+  description: "Play rock paper scissors.",
+  arguments: {
+    opponent: {
+      type: "USER",
+      description: "The user to play against.",
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

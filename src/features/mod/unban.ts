@@ -29,7 +29,7 @@ async function method(
 
   if (error) return fail(errorToFeature(error));
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, target, "UNBAN", moderator, reason),
     guild.members.unban(target.id, reason ?? undefined),
   ]);
@@ -42,7 +42,7 @@ async function method(
     guild,
     action: "UNBAN",
     target,
-    caseId,
+    caseId: id,
     error: null,
   });
 }

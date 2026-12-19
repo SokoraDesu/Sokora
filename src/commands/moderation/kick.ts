@@ -1,24 +1,25 @@
-import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from "discord.js";
+import type { ChatInputCommandInteraction } from "discord.js";
 import { assertInteraction } from "types";
 import { shouldModerateSilently } from "utils/silent";
 import { kick } from "features/mod/kick";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
+import { SubcommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("kick")
-  .setDescription("Kicks a user.")
-  .addUserOption(user =>
-    user.setName("user").setDescription("The user that you want to kick.").setRequired(true),
-  )
-  .addStringOption(string => string.setName("reason").setDescription("The reason for the kick."))
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+export const data = new SubcommandBuilder({
+  name: "kick",
+  description: "Kicks a user.",
+  arguments: {
+    user: { type: "USER", description: "The user that you want to kick.", required: true },
+    reason: { type: "TEXT", description: "The reason for the kick.", required: false },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the user won’t be notified about this action (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

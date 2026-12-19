@@ -1,39 +1,36 @@
-import {
-  ChannelType,
-  SlashCommandSubcommandBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ChannelType, type ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
 import { unlock } from "features/mod/unlock";
 import { assertInteraction } from "types";
+import { SubcommandBuilder } from "utils/builders";
 import { safeChannel } from "utils/safeThings";
 import { shouldModerateSilently } from "utils/silent";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("unlock")
-  .setDescription("Unlocks a channel.")
-  .addStringOption(string =>
-    string.setName("reason").setDescription("The reason for unlocking the chanel."),
-  )
-  .addChannelOption(channel => {
-    return channel
-      .setName("channel")
-      .setDescription("The channel that you want to unlock.")
-      .addChannelTypes(
+export const data = new SubcommandBuilder({
+  name: "unlock",
+  description: "Unlocks a channel.",
+  arguments: {
+    reason: { type: "TEXT", description: "The reason for unlocking the chanel.", required: false },
+    channel: {
+      type: "CHANNEL",
+      description: "The channel that you want to unlock.",
+      required: false,
+      acceptChannelTypes: [
         ChannelType.GuildText,
         ChannelType.GuildAnnouncement,
         ChannelType.GuildVoice,
         ChannelType.GuildStageVoice,
-      );
-  })
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+      ],
+    },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the message saying you unlocked the channel won’t be sent (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

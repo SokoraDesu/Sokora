@@ -14,9 +14,6 @@ import {
   codeBlock,
   ContainerBuilder,
   InteractionContextType,
-  PermissionsBitField,
-  SlashCommandBuilder,
-  SlashCommandSubcommandBuilder,
   TextDisplayBuilder,
 } from "discord.js";
 import { settingsEmbed } from "embeds/settingsEmbed";
@@ -26,19 +23,20 @@ import { logChannel } from "utils/logChannel";
 import { mention } from "utils/mention";
 import { safeMember } from "utils/safeThings";
 import { assertInteraction } from "types";
+import { CommandBuilder, SubcommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandBuilder()
-  .setName("settings")
-  .setDescription("Configure Sokora to your liking.")
-  .setDefaultMemberPermissions(PermissionsBitField.Flags.Administrator)
-  .setContexts(InteractionContextType.Guild);
-
-for (const key of serverSettingsKeys)
-  data.addSubcommand(
-    new SlashCommandSubcommandBuilder()
-      .setName(key)
-      .setDescription(settingsDefinition[key].description),
-  );
+export const data = new CommandBuilder({
+  name: "settings",
+  description: "Configure Sokora to your liking.",
+  permission: "Administrator",
+  contexts: [InteractionContextType.Guild],
+  subcommands: serverSettingsKeys.map(key => {
+    return new SubcommandBuilder({
+      name: key,
+      description: settingsDefinition[key].description,
+    });
+  }) as [SubcommandBuilder],
+});
 
 async function setSettingPlease<K extends keyof TS, S extends SettingKeyFor<K>>(
   interaction: ChatInputCommandInteraction & { guild: Guild; guildId: string; user: User },

@@ -13,27 +13,31 @@
 - New `/permcheck` command, checks for Sokora’s permission in your server to see if it’s missing something.
   - Give it a channel and it’ll verify said channel’s permission overrides aren’t messing with it.
   - Give it a user and it’ll check if it can moderate it.
+- Permission guards in more places (i.e. Sokora properly telling you it failed because of permissions instead of just not behaving the way it should).
 - Error reporting. Error embeds now have a Report button that triggers an in-app form to report bugs very easily. **Please** use it if anything breaks.
 
 > We’ve made an effort to restructure many of the bot’s internals, aiming at stability and bug fixes (so many than we couldn’t record all of them). Do note that Sokora now runs on a lot of new code that may bug in new ways when tested by users. Report to us anything that goes wrong, we’ll fix it all ASAP. Thank you!
 
 **Other additions**
 
-- Added object-type settings (see `/help settings`) and in general rebuilt our settings system’s internals.
+- Added object-type settings (see `/help settings`), and, in general, rebuilt our settings system’s internals.
 - Level rewards, you can grant roles and/or channels as a reward for reaching a certain XP level.
 - Level multipliers; channels and roles that multiply the amount of XP granted.
-- Importing leveling data from MEE6, Tatsu, Amari and Lurkr. See `/help import`.
+- Importing leveling data from MEE6, Tatsu, Amari and Lurkr. See `/help import`, or docsite.
 - Upload images to your news. (Cannot edit or remove images, nor add images from the edit modal, we may add this in future releases.)
-- Ping users or roles, link channels or add custom timestamps to news. Discord doesn’t allow this from modal input, so it uses Dynamic (Variables). See `/help variables`.
+- Ping users or roles, link channels or add custom timestamps to news. Discord doesn’t allow this from modal input, so it uses Dynamic variables. See `/help variables`.
 - Removing a user’s messages when banning them. Use `/moderation ban user:@USER del:true` for this.
 - Functional `/changelog` command (view all version logs directly from the bot).
 - Logging for changed settings, enable it from `/settings moderation`.
 - Two new easter eggs, `slash` and `test`.
-- “Interkora”, a command-based interface for Sokora that lets you interact with it from webhooks, other bots or with bulk commands. See docsite.
+- Notification settings, these affect whether Sokora can tell you or not about certain things and how.
+- “Interkora”, a command-based interface for Sokora that lets you interact with it from webhooks, other bots or with bulk commands. See docsite. This is an opt-in experiment and is unfinished.
 - We added a docsite with tutorials, information on the bot and a manual for Interkora, live at https://docs.sokora.org.
 
 ### Changed
 
+- Updated our Privacy Policy and Terms of Usage.
+- Changed the way cases are handled. Mainly you’ll notice that from now on a case is created for more action types.
 - Changed the formula to calculate levels and XP, it should now be better.
 - Tweaked colors to ensure they’re consistent across all embeds.
 - Improved all pagination components.

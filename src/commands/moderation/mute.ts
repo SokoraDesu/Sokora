@@ -1,31 +1,31 @@
-import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from "discord.js";
+import type { ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
 import ms from "enhanced-ms";
 import { mute } from "features/mod/mute";
 import { assertInteraction } from "types";
+import { SubcommandBuilder } from "utils/builders";
 import { shouldModerateSilently } from "utils/silent";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("mute")
-  .setDescription("Mutes a user.")
-  .addUserOption(user =>
-    user.setName("user").setDescription("The user that you want to mute.").setRequired(true),
-  )
-  .addStringOption(string => {
-    return string
-      .setName("duration")
-      .setDescription("The duration of the mute (e.g 30m, 1d, 2h).")
-      .setRequired(true);
-  })
-  .addStringOption(string => string.setName("reason").setDescription("The reason for the mute."))
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+export const data = new SubcommandBuilder({
+  name: "mute",
+  description: "Mutes a user.",
+  arguments: {
+    user: { type: "USER", description: "The user that you want to mute.", required: true },
+    duration: {
+      type: "TEXT",
+      description: "The duration of the mute (e.g 30m, 1d, 2h).",
+      required: true,
+    },
+    reason: { type: "TEXT", description: "The reason for the mute.", required: false },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the user won’t be notified about this action (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

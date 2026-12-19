@@ -1,14 +1,11 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
+import { SubcommandBuilder } from "utils/builders";
 import { colorize, Sokolors } from "utils/colorize";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("import")
-  .setDescription("Show help with how to import leveling data from other bots.");
+export const data = new SubcommandBuilder({
+  name: "import",
+  description: "Show help with how to import leveling data from other bots.",
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const firstContainer = new ContainerBuilder()

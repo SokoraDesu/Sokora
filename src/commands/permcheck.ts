@@ -4,7 +4,6 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
   PermissionsBitField,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ChatInputCommandInteraction,
   type Role,
@@ -13,6 +12,7 @@ import { colorize, Sokolors } from "utils/colorize";
 import { mention } from "utils/mention";
 import { pluralOrNot } from "utils/pluralOrNot";
 import { assertInteraction } from "types";
+import { CommandBuilder } from "utils/builders";
 
 export function lacksPerm(
   entityPermissions: PermissionsBitField,
@@ -76,22 +76,23 @@ function getRoleError(
   return;
 }
 
-export const data = new SlashCommandBuilder()
-  .setName("permcheck")
-  .setDescription("Helps you see if Sokora has the permissions it needs to work.")
-  .setContexts(InteractionContextType.Guild)
-  .addUserOption(user => {
-    return user
-      .setName("user")
-      .setDescription("Check permissions over a specific user.")
-      .setRequired(false);
-  })
-  .addChannelOption(channel => {
-    return channel
-      .setName("channel")
-      .setDescription("Check permissions over a specific channel.")
-      .setRequired(false);
-  });
+export const data = new CommandBuilder({
+  name: "permcheck",
+  description: "Helps you see if Sokora has the permissions it needs to work.",
+  contexts: [InteractionContextType.Guild],
+  arguments: {
+    user: {
+      type: "USER",
+      description: "Check permissions over a specific user.",
+      required: false,
+    },
+    channel: {
+      type: "CHANNEL",
+      description: "Check permissions over a specific channel.",
+      required: false,
+    },
+  },
+});
 
 const CHANNEL_PERMS = new PermissionsBitField([
   PermissionFlagsBits.AttachFiles,

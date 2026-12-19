@@ -8,7 +8,6 @@ import {
 import type { TypeOfDefinition } from "types";
 import {
   ContainerBuilder,
-  SlashCommandSubcommandBuilder,
   TextDisplayBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
@@ -26,6 +25,7 @@ import { pluralOrNot } from "utils/pluralOrNot";
 import { randomize } from "utils/randomize";
 import { safeChannel, safeEdit, safeMember, safeUser } from "utils/safeThings";
 import { isButtonErrory } from "utils/buttonCheck";
+import { SubcommandBuilder } from "utils/builders";
 
 // IDEA(v0.4)(@ZakaHaceCosas): figure out how to MVC this
 // since cases are DB i think i won't make a case feature, but instead move all the filtering done here to cases model
@@ -105,22 +105,29 @@ async function generateContainer(options: {
   return container;
 }
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("cases")
-  .setDescription("Lists all cases of a user (or in a server).")
-  .addUserOption(user =>
-    user.setName("user").setDescription("The user’s cases that you want to see."),
-  )
-  .addNumberOption(number =>
-    number.setName("id").setDescription("The ID of a specific case that you want to see."),
-  )
-  .addStringOption(string => {
-    return string
-      .setName("type")
-      .setDescription("The specific type of action you’d like to see.")
-      .setChoices(MOD_ACTIONS_COMMAND_FILTER);
-  })
-  .addNumberOption(option => option.setName("page").setDescription("Page number to display."));
+export const data = new SubcommandBuilder({
+  name: "cases",
+  description: "Lists all cases of a user (or in a server).",
+  arguments: {
+    user: {
+      type: "USER",
+      description: "The user’s cases that you want to see.",
+    },
+    id: {
+      type: "INTEGER",
+      description: "The ID of a specific case that you want to see.",
+    },
+    type: {
+      type: "TEXT",
+      description: "The specific type of action you’d like to see.",
+      choices: MOD_ACTIONS_COMMAND_FILTER,
+    },
+    page: {
+      type: "INTEGER",
+      description: "Page number to display.",
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const guild = interaction.guild;

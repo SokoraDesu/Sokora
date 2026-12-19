@@ -75,7 +75,7 @@ export async function buildModEmbed(modAction: ModEmbedOptions): Promise<Contain
   const generalValues = produceGeneralValues(modAction);
   const serverAvatar = (guild.icon ? guild.iconURL() : undefined) ?? undefined;
   const avatar = target && isUser(target) ? target.displayAvatarURL() : serverAvatar;
-  let title = `## ${previousCaseId ? "Edited a " : ""}${previousCaseId ? verb?.toLowerCase() : verb}${previousCaseId ? " on" : ""} ${target ? (isUser(target) ? mention(target.id, "USER") : mention(target.id, "CHANNEL")) : ""}`;
+  let title = `## ${previousCaseId ? `Edited a ${verb?.toLowerCase()} on` : verb} ${target ? mention(target.id, isUser(target) ? "USER" : "CHANNEL") : ""}`;
 
   if (previousCaseId ?? caseId) title += `  •  #${previousCaseId ?? caseId}`;
 

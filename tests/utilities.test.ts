@@ -111,15 +111,15 @@ describe("mention.ts works", () => {
 
     expect(unmention(`<t:${result}:D>`)).toEqual({
       type: "TIMESTAMP",
-      res: result.toString(),
+      res: String(result),
     });
     expect(unmention(`<t:${result}:d>`)).toEqual({
       type: "TIMESTAMP",
-      res: result.toString(),
+      res: String(result),
     });
     expect(unmention(`<t:${result}>`)).toEqual({
       type: "TIMESTAMP",
-      res: result.toString(),
+      res: String(result),
     });
 
     expect(unmention("<@>")).toBeUndefined();

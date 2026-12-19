@@ -4,21 +4,22 @@ import {
   ButtonStyle,
   ContainerBuilder,
   InteractionContextType,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { CommandBuilder } from "utils/builders";
 import { isButtonErrory } from "utils/buttonCheck";
 import { colorize, Sokolors } from "utils/colorize";
 import { COLLECTOR_DURATION } from "utils/constants";
 import { replace } from "utils/replace";
 import { safeEdit } from "utils/safeThings";
 
-export const data = new SlashCommandBuilder()
-  .setName("credits")
-  .setDescription("Lists everyone who contributed to Sokora.")
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "credits",
+  description: "Lists everyone who contributed to Sokora.",
+  contexts: [InteractionContextType.Guild],
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const user = interaction.client.user;
