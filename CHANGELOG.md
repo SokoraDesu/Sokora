@@ -32,6 +32,7 @@
 - Two new easter eggs, `slash` and `test`.
 - Notification settings, these affect whether Sokora can tell you or not about certain things and how.
 - “Interkora”, a command-based interface for Sokora that lets you interact with it from webhooks, other bots or with bulk commands. See docsite. This is an opt-in experiment and is unfinished.
+- Data deletion. We’ve updated our privacy policy and no longer retain data of old users indefinitely. Kicking Sokora starts a 60-day countdown to wipe your server’s data (you’ll get warned beforehand).
 - We added a docsite with tutorials, information on the bot and a manual for Interkora, live at https://docs.sokora.org.
 
 ### Changed
@@ -62,6 +63,7 @@
 - Wrong pluralization of negative numbers (-1 car instead of -1 cars, e.g.).
 - RPS using wrong name when playing with a bot
 - Removed duplicate (sometimes triplicate) database calls from starboard and news modules.
+- Temporary bans avobe 24 days would either not work or unban the user early.
 
 ## 0.3.3 - 07/07/2026
 
