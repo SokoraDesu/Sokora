@@ -1,8 +1,8 @@
 import { type ModType, getCase } from "database/moderation";
 import { type PermissionFlagsBits, type Guild, type User, PermissionsBitField } from "discord.js";
 import { type ModErrorOptions, type ModActionError, as, ModErrorCode } from "types";
-import { lacksPerm } from "../commands/permcheck";
 import { safeMember } from "./safeThings";
+import { lacksPerm } from "./permChecks";
 
 /**
  * Checks for errors in moderation commands.

@@ -366,7 +366,6 @@ async function runGetter(getter: ParsedGetter): Promise<[SupportedRetrievalForma
 
   if (getter.action.key === "serverboard") {
     const board = await fetchServerboard(client);
-    console.debug(board.map(b => b.guild.name));
 
     if (getter.action.operand === ".") {
       const localGuild = board.find(v => v.guild.id == guildId);

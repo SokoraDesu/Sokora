@@ -80,10 +80,6 @@ async function execPendingWipe(payload: PendingWipe, client: Client): Promise<vo
 
 /**
  * (Exported because a ban could last less than 12 hours, in which case you'd have to timeout it directly)
- *
- * @param payload
- * @param client
- * @returns
  */
 export async function execPendingBan(
   payload: TypeOfDefinition<Case>,

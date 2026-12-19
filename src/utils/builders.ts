@@ -140,14 +140,18 @@ class Documentable {
       BaseCommandBuilderOptions & CBOArguments & CBOSubcommandOf & CBOSubcommands
     >;
 
+    const commandName = `/${options.subcommandOf ? options.subcommandOf + " " : ""}${options.name}`;
+
     const array: string[] = [
-      `## \`/${options.subcommandOf ? `<span style="font-weight: 300;">${options.subcommandOf} </span>` : ""} ${options.name}\``,
+      `# \`${commandName}\``,
       `> ${options.description}`,
+      [
+        "!!!note This is built from source",
+        "    This reference is built directly from our source code, so it’s always up to date. Do note that the format is a bit messy, we’re still working on improving it.\n",
+      ].join("\n"),
     ];
 
-    if (options.explanation) array.push(options.explanation);
     if (options.permission) array.push(`**Requires \`${options.permission}\` permission**`);
-
     if (options.contexts != undefined)
       array.push(
         `**Only runs in ${dekominator(
@@ -156,8 +160,10 @@ class Documentable {
         )} ${pluralOrNot("context", options.contexts.length)}**`,
       );
 
+    if (options.explanation) array.push(options.explanation);
+
     if (options.arguments) {
-      array.push(`### Arguments of \`/${options.name}\``);
+      array.push("## Arguments");
       for (const [key, argument] of Object.entries(options.arguments))
         array.push(
           `**${key}**${argument.required ? "." : "?"} (${argument.type}): ${argument.description}`,
@@ -165,7 +171,7 @@ class Documentable {
     }
 
     if (options.examples) {
-      array.push(`### Examples of \`/${options.name}\``);
+      array.push("## Examples");
       for (const example of options.examples) {
         array.push(`**${example.title}**`, codeBlock(example.body), codeBlock(example.output));
 
@@ -175,7 +181,13 @@ class Documentable {
       }
     }
 
-    return array.join("\n");
+    if (options.subcommands) {
+      array.push("## Subcommands of ${commandName}");
+      for (const subcommand of options.subcommands)
+        array.push(`**${subcommand.options.name}**`, codeBlock(subcommand.options.description));
+    }
+
+    return array.join("\n\n");
   }
 }
 
