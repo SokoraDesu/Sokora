@@ -135,13 +135,7 @@ if (import.meta.main) {
         },
       },
     );
-    const _log = (await response.json()) as GHCommit[];
-    const log = _log.filter(c => {
-      return (
-        !c.commit.message.startsWith("Merge pull request") &&
-        !c.commit.message.startsWith("[merge]")
-      );
-    });
+    const log = (await response.json()) as GHCommit[];
     const hasTooManyCommits = log.length > 6;
     const dump = log
       .slice(0, 6)

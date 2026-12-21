@@ -21,6 +21,7 @@ interface BaseCommandBuilderOptions {
     output: string;
     notes?: { admonition: string; content: string }[];
   }[];
+  subcommandOf?: string;
 }
 
 interface NonSubcommand {
@@ -126,6 +127,10 @@ class Documentable {
 
   constructor(options: CommandBuilderOptions) {
     this.options = options;
+  }
+
+  get getOptions(): CommandBuilderOptions {
+    return this.options;
   }
 
   public patchSubcommandness(subcommandName: string): void {
