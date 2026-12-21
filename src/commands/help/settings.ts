@@ -12,13 +12,13 @@ import {
   ModalBuilder,
   SectionBuilder,
   SeparatorBuilder,
-  SlashCommandSubcommandBuilder,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
   TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
 } from "discord.js";
+import { SubcommandBuilder } from "utils/builders";
 import { collect } from "utils/collector";
 import { colorize, Sokolors } from "utils/colorize";
 import { MAX_INPUT_CHARS } from "utils/constants";
@@ -169,9 +169,10 @@ async function getContainers(
   return [firstContainer, basicUseContainer, objectContainer, resetContainer, loggingContainer];
 }
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("settings")
-  .setDescription("Show help with how the Sokora Peak Settings Editor works.");
+export const data = new SubcommandBuilder({
+  name: "settings",
+  description: "Show help with how the Sokora Peak Settings Editor works.",
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   let isPreviewBool = false;

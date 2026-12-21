@@ -1,39 +1,36 @@
-import {
-  ChannelType,
-  SlashCommandSubcommandBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ChannelType, type ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
 import { lock } from "features/mod/lock";
 import { assertInteraction } from "types";
+import { SubcommandBuilder } from "utils/builders";
 import { safeChannel } from "utils/safeThings";
 import { shouldModerateSilently } from "utils/silent";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("lock")
-  .setDescription("Locks a channel.")
-  .addStringOption(string =>
-    string.setName("reason").setDescription("The reason for locking the channnel."),
-  )
-  .addChannelOption(channel => {
-    return channel
-      .setName("channel")
-      .setDescription("The channel that you want to lock.")
-      .addChannelTypes(
+export const data = new SubcommandBuilder({
+  name: "lock",
+  description: "Locks a channel.",
+  arguments: {
+    reason: { type: "TEXT", description: "The reason for locking the channnel.", required: false },
+    channel: {
+      type: "CHANNEL",
+      description: "The channel that you want to lock.",
+      required: false,
+      acceptChannelTypes: [
         ChannelType.GuildText,
         ChannelType.GuildAnnouncement,
         ChannelType.GuildVoice,
         ChannelType.GuildStageVoice,
-      );
-  })
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+      ],
+    },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the message saying you locked the channel won’t be sent (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

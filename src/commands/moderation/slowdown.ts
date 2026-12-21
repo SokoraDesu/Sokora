@@ -1,50 +1,44 @@
-import {
-  ChannelType,
-  SlashCommandSubcommandBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ChannelType, type ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
 import ms from "enhanced-ms";
 import { slowdown } from "features/mod/slowdown";
 import { assertInteraction } from "types";
+import { SubcommandBuilder } from "utils/builders";
 import { safeChannel } from "utils/safeThings";
 import { shouldModerateSilently } from "utils/silent";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("slowdown")
-  .setDescription("Slows a channel down.")
-  .addStringOption(string => {
-    return string
-      .setName("time")
-      .setDescription(
-        "Time to slow the channel down to (e.g 30m, 2h, max - 6h). 0 for no slowdown.",
-      )
-      .setRequired(true);
-  })
-  .addStringOption(string =>
-    string.setName("reason").setDescription("The reason for the slowdown."),
-  )
-  .addChannelOption(channel => {
-    return channel
-      .setName("channel")
-      .setDescription("The channel that you want to slowdown.")
-      .addChannelTypes(
+export const data = new SubcommandBuilder({
+  name: "slowdown",
+  description: "Slows a channel down.",
+  arguments: {
+    time: {
+      type: "TEXT",
+      description: "Time to slow the channel down to (e.g 30m, 2h, max - 6h). 0 for no slowdown.",
+      required: true,
+    },
+    reason: { type: "TEXT", description: "The reason for the slowdown.", required: false },
+    channel: {
+      type: "CHANNEL",
+      description: "The channel that you want to slowdown.",
+      required: false,
+      acceptChannelTypes: [
         ChannelType.GuildText,
         ChannelType.GuildAnnouncement,
         ChannelType.PublicThread,
         ChannelType.PrivateThread,
         ChannelType.GuildVoice,
         ChannelType.GuildStageVoice,
-      );
-  })
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+      ],
+    },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the message saying you slowed the channel won’t be sent (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

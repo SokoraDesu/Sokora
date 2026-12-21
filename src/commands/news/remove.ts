@@ -1,24 +1,21 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { colorize, Sokolors } from "utils/colorize";
 import { safeMember } from "utils/safeThings";
 import { assertInteraction } from "types";
 import { remove } from "features/news/remove";
+import { SubcommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("remove")
-  .setDescription("Removes a news post.")
-  .addNumberOption(number => {
-    return number
-      .setName("id")
-      .setDescription("The ID of the news post. (found in the footer)")
-      .setRequired(true);
-  });
+export const data = new SubcommandBuilder({
+  name: "remove",
+  description: "Removes a news post.",
+  arguments: {
+    id: {
+      type: "INTEGER",
+      description: "The ID of the news post that you want to delete. (Found in the footer)",
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

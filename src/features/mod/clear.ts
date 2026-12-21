@@ -82,14 +82,14 @@ async function method(
       });
   }
 
-  const caseId = await createCase(target.guild, target, "CLEAR", moderator, reason);
+  const { id } = await createCase(target.guild, target, "CLEAR", moderator, reason);
 
   return ok({
     error: null,
     guild: target.guild,
     action: "CLEAR",
     target,
-    caseId,
+    caseId: id,
     moderator,
     title: `Cleared ${deletedAmount} ${pluralOrNot("message", deletedAmount)}${targetUser ? ` from ${mention(targetUser.id, "USER")}` : ""}`,
     reason,

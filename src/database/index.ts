@@ -32,11 +32,13 @@ export function values<T = Record<string, unknown>>(
 
   return rows.map(row => {
     if (row instanceof Date) return toDate(row);
-    if (row !== null && typeof row === "object")
-      return Object.fromEntries(
-        Object.entries(row).map(([key, value]) => [key, value instanceof Date ? toDate(value) : value]),
-      );
-
+    if (row !== null && typeof row === "object") {
+      const entries = Object.entries(row).map(([key, value]: [string, T | Date]): [string, T] => {
+        const goodValue = (value instanceof Date ? toDate(value) : value) as T;
+        return [key, goodValue];
+      });
+      return Object.fromEntries(entries);
+    }
     return row;
   }) as T[];
 }

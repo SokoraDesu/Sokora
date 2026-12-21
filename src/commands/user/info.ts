@@ -11,21 +11,27 @@ import {
   MediaGalleryItemBuilder,
   SectionBuilder,
   SeparatorBuilder,
-  SlashCommandSubcommandBuilder,
   TextDisplayBuilder,
   ThumbnailBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
+import { SubcommandBuilder } from "utils/builders";
 import { colorize, Sokolors } from "utils/colorize";
 import { mention } from "utils/mention";
 import { pluralOrNot } from "utils/pluralOrNot";
 import { replace } from "utils/replace";
 import { safeMember, safeMembers } from "utils/safeThings";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("info")
-  .setDescription("Shows your (or another user’s) info.")
-  .addUserOption(user => user.setName("user").setDescription("Select the user."));
+export const data = new SubcommandBuilder({
+  name: "info",
+  description: "Shows your (or another user’s) info.",
+  arguments: {
+    user: {
+      type: "USER",
+      description: "Select the user.",
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const guild = interaction.guild;

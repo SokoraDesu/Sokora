@@ -30,7 +30,7 @@ import {
 import { mention } from "utils/mention";
 import { safeAlertChannel, safeUser } from "utils/safeThings";
 import type { GHCommit } from "types";
-import { rescheduleUnbans } from "utils/unbanScheduler";
+import { scheduleTheSchedules } from "utils/scheduler";
 
 export let client: Client<true>;
 
@@ -234,18 +234,16 @@ if (import.meta.main) {
 
     // Needs to be executed before anything else (since some things like rescheduleUnbans needs a DB in the first place)
     await updateDatabase(MUST_FORCE_DB_RESET /*, MUST_MIGRATE_V03V04*/);
-    await Promise.all([
-      loadEvents(client),
-      loadEasterEggs(),
-      registerGuildCommands(client),
-      rescheduleUnbans(client),
-    ]).then(() => {
-      console.log(
-        Math.random() < 0.002
-          ? "こんにちは! (konichi whats upppppppp)"
-          : `ちーっす${IS_CANARY ? " Canary!" : "!"} • Running as ${client.user?.id}`,
-      );
-    });
+    scheduleTheSchedules(client);
+    await Promise.all([loadEvents(client), loadEasterEggs(), registerGuildCommands(client)]).then(
+      () => {
+        console.log(
+          Math.random() < 0.002
+            ? "こんにちは! (konichi whats upppppppp)"
+            : `ちーっす${IS_CANARY ? " Canary!" : "!"} • Running as ${client.user?.id}`,
+        );
+      },
+    );
     if (IS_CANARY) await yellAtEveryoneThatCanaryUpdated();
 
     // if you want to register/remove guild/global commands, replace registerGuildCommands() with:

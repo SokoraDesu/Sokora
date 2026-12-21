@@ -1,22 +1,20 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { calc } from "features/math/calc";
+import { SubcommandBuilder } from "utils/builders";
 import { colorize, Sokolors } from "utils/colorize";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("calc")
-  .setDescription("Calculate the result of a mathematical expression.")
-  .addStringOption(option => {
-    return option
-      .setName("expression")
-      .setDescription("The mathematical expression to calculate (e.g., ’sin(pi/4)’, ’10*2+(6/3)’)")
-      .setRequired(true);
-  });
+export const data = new SubcommandBuilder({
+  name: "calc",
+  description: "Calculate the result of a mathematical expression.",
+  arguments: {
+    expression: {
+      type: "TEXT",
+      required: true,
+      description: "The mathematical expression to calculate (e.g., ’sin(pi/4)’, ’10*2+(6/3)’)",
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const expression = interaction.options.getString("expression", true);

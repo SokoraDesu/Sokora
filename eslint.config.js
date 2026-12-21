@@ -173,6 +173,11 @@ export default defineConfig(
       "@typescript-eslint/require-await": "warn",
       "unicorn/require-spread-parentheses": "warn",
       "unicorn/prefer-options-parameter": "warn",
+      "unicorn/prefer-switch": "off",
+      "unicorn/no-caught-error-message-rewrite": "warn",
+      "unicorn/prefer-map-get": "warn",
+      "unicorn/prefer-string-coercion": "warn",
+      "unicorn/no-adjacent-block-comments": "warn",
     },
   },
 );

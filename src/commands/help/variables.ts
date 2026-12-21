@@ -1,15 +1,12 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
+import { SubcommandBuilder } from "utils/builders";
 import { colorize, Sokolors } from "utils/colorize";
 import { replaceVariables } from "utils/replace";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("variables")
-  .setDescription("Show a list of (variables) used to dynamically show data on certain messages.");
+export const data = new SubcommandBuilder({
+  name: "variables",
+  description: "Show a list of (variables) used to dynamically show data on certain messages.",
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const guild = interaction.guild;

@@ -1,23 +1,30 @@
 import { fetchServerboard, type ServerboardEntry } from "database/serverboard";
 import {
   InteractionContextType,
-  SlashCommandBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type ContainerBuilder,
 } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { serverEmbed } from "embeds/serverEmbed";
+import { CommandBuilder } from "utils/builders";
 import { isButtonErrory } from "utils/buttonCheck";
 import { COLLECTOR_DURATION } from "utils/constants";
 import { handlePages } from "utils/pagination";
 import { safeEdit } from "utils/safeThings";
 
-export const data = new SlashCommandBuilder()
-  .setName("serverboard")
-  .setDescription("Shows the servers that have Sokora.")
-  .addNumberOption(number => number.setName("page").setDescription("The page you want to see."))
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "serverboard",
+  description: "Shows the servers that have Sokora.",
+  contexts: [InteractionContextType.Guild],
+  arguments: {
+    page: {
+      type: "INTEGER",
+      description: "The page you want to see.",
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   let guildList: ServerboardEntry[];

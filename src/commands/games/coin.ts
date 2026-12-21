@@ -1,14 +1,11 @@
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
+import { SubcommandBuilder } from "utils/builders";
 import { colorize, Sokolors } from "utils/colorize";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("coin")
-  .setDescription("Flip a coin.");
+export const data = new SubcommandBuilder({
+  name: "coin",
+  description: "Flip a coin.",
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const user = interaction.user;

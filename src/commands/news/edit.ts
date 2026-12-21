@@ -1,26 +1,23 @@
 import { getNews } from "database/news";
-import {
-  ContainerBuilder,
-  SlashCommandSubcommandBuilder,
-  TextDisplayBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ContainerBuilder, TextDisplayBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { colorize, Sokolors } from "utils/colorize";
 import { newsModal } from "utils/newsModal";
 import { safeMember } from "utils/safeThings";
 import { assertInteraction } from "types";
 import { errorEmbed } from "embeds/errorEmbed";
 import { edit } from "features/news/edit";
+import { SubcommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("edit")
-  .setDescription("Edits a news post.")
-  .addNumberOption(number => {
-    return number
-      .setName("id")
-      .setDescription("The ID of the news post that you want to edit.")
-      .setRequired(true);
-  });
+export const data = new SubcommandBuilder({
+  name: "edit",
+  description: "Edits a news post.",
+  arguments: {
+    id: {
+      type: "INTEGER",
+      description: "The ID of the news post that you want to edit. (Found in the footer)",
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

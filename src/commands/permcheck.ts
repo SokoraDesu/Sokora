@@ -4,94 +4,33 @@ import {
   InteractionContextType,
   PermissionFlagsBits,
   PermissionsBitField,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ChatInputCommandInteraction,
-  type Role,
 } from "discord.js";
 import { colorize, Sokolors } from "utils/colorize";
 import { mention } from "utils/mention";
 import { pluralOrNot } from "utils/pluralOrNot";
 import { assertInteraction } from "types";
+import { CommandBuilder } from "utils/builders";
+import { getRoleError, permCheckFormat, lacksPerm } from "utils/permChecks";
 
-export function lacksPerm(
-  entityPermissions: PermissionsBitField,
-  desiredPermissions: PermissionsBitField,
-): (keyof typeof PermissionFlagsBits)[] {
-  const missing = new PermissionsBitField();
-
-  for (const permission of desiredPermissions)
-    if (entityPermissions.has(permission)) continue;
-    else missing.add(permission);
-
-  return missing.toArray();
-}
-
-function permCheckFormat(
-  permissions: PermissionsBitField,
-  permissionLabel: string,
-  permissionExplanation: string,
-  issues: string[],
-): [TextDisplayBuilder, number] {
-  const permissionArray = permissions.toArray();
-  const permissionString = permissionArray.map(s => `\`${s}\``).join(", ");
-
-  return issues.length === 0
-    ? [
-        new TextDisplayBuilder().setContent(
-          `✅ • Sokora **can** ${permissionLabel}.\n-# Checked for ${permissionString}.`,
-        ),
-        0,
-      ]
-    : [
-        new TextDisplayBuilder().setContent(
-          `❌ • Sokora **can’t** ${permissionLabel}. It **lacks the ${issues.join(", ")}** permission. ${permissionExplanation}.\n-# Checked for ${permissionString}`,
-        ),
-        1,
-      ];
-}
-
-function getRoleError(
-  botMember: GuildMember,
-  targetMember: GuildMember,
-):
-  | {
-      botHighest: Role;
-      targetHighest: Role;
-      issues: Role[];
-    }
-  | undefined {
-  if (targetMember.roles.highest.position >= botMember.roles.highest.position) {
-    const blockingRoles = targetMember.roles.cache
-      .filter(role => role.position >= botMember.roles.highest.position)
-      .sort((a, b) => b.position - a.position);
-
-    return {
-      botHighest: botMember.roles.highest,
-      targetHighest: targetMember.roles.highest,
-      issues: blockingRoles.values().toArray(),
-    };
-  }
-
-  return;
-}
-
-export const data = new SlashCommandBuilder()
-  .setName("permcheck")
-  .setDescription("Helps you see if Sokora has the permissions it needs to work.")
-  .setContexts(InteractionContextType.Guild)
-  .addUserOption(user => {
-    return user
-      .setName("user")
-      .setDescription("Check permissions over a specific user.")
-      .setRequired(false);
-  })
-  .addChannelOption(channel => {
-    return channel
-      .setName("channel")
-      .setDescription("Check permissions over a specific channel.")
-      .setRequired(false);
-  });
+export const data = new CommandBuilder({
+  name: "permcheck",
+  description: "Helps you see if Sokora has the permissions it needs to work.",
+  contexts: [InteractionContextType.Guild],
+  arguments: {
+    user: {
+      type: "USER",
+      description: "Check permissions over a specific user.",
+      required: false,
+    },
+    channel: {
+      type: "CHANNEL",
+      description: "Check permissions over a specific channel.",
+      required: false,
+    },
+  },
+});
 
 const CHANNEL_PERMS = new PermissionsBitField([
   PermissionFlagsBits.AttachFiles,

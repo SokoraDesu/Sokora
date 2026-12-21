@@ -6,7 +6,6 @@ import {
   InteractionContextType,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
@@ -15,11 +14,15 @@ import { colorize, Sokolors } from "utils/colorize";
 import { pluralOrNot } from "utils/pluralOrNot";
 import { replace } from "utils/replace";
 import type { GHCommit } from "types";
+import { CommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandBuilder()
-  .setName("about")
-  .setDescription("Shows information about Sokora.")
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "about",
+  description: "Shows information about Sokora.",
+  explanation:
+    "A simple command that shows release information. Particularly useful in Canary as it also shows the current commit besides the version number.",
+  contexts: [InteractionContextType.Guild],
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const client = interaction.client;

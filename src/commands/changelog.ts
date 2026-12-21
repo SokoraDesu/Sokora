@@ -5,7 +5,6 @@ import {
   ContainerBuilder,
   InteractionContextType,
   SeparatorBuilder,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
@@ -16,11 +15,13 @@ import { colorize, Sokolors } from "utils/colorize";
 import { COLLECTOR_DURATION } from "utils/constants";
 import { replace } from "utils/replace";
 import { getChangelog, getVersions } from "../utils/changelog";
+import { CommandBuilder } from "utils/builders";
 
-export const data = new SlashCommandBuilder()
-  .setName("changelog")
-  .setDescription("Shows Sokora’s changelog.")
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "changelog",
+  description: "Shows Sokora’s changelog.",
+  contexts: [InteractionContextType.Guild],
+});
 
 type Label = "Added" | "Changed" | "Fixed" | "Removed";
 

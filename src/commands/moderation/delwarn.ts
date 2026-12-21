@@ -1,32 +1,30 @@
-import { SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from "discord.js";
+import type { ChatInputCommandInteraction } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
 import { modEmbed } from "embeds/modEmbed";
 import { delwarn } from "features/mod/delwarn";
 import { assertInteraction } from "types";
+import { SubcommandBuilder } from "utils/builders";
 import { shouldModerateSilently } from "utils/silent";
 
-export const data = new SlashCommandSubcommandBuilder()
-  .setName("delwarn")
-  .setDescription("Removes a warning from a user.")
-  .addUserOption(user => {
-    return user
-      .setName("user")
-      .setDescription("The user that you want to free from the warning.")
-      .setRequired(true);
-  })
-  .addNumberOption(number =>
-    number.setName("id").setDescription("The id of the warn.").setRequired(true),
-  )
-  .addStringOption(input =>
-    input.setName("reason").setDescription("The reason for removing the warning."),
-  )
-  .addBooleanOption(bool => {
-    return bool
-      .setName("silent")
-      .setDescription(
+export const data = new SubcommandBuilder({
+  name: "delwarn",
+  description: "Removes a warning from a user.",
+  arguments: {
+    user: {
+      type: "USER",
+      description: "The user that you want to free from the warning.",
+      required: true,
+    },
+    id: { type: "NUMBER", description: "The id of the warn.", required: true },
+    reason: { type: "TEXT", description: "The reason for removing the warning.", required: false },
+    silent: {
+      type: "BOOL",
+      description:
         "If true, the user won’t be notified about this action (overrides the server setting).",
-      );
-  });
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   assertInteraction(interaction);

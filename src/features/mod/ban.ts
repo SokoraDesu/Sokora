@@ -1,4 +1,3 @@
-import { client } from "botfile";
 import { createCase } from "database/moderation";
 import type { Guild, User } from "discord.js";
 import { errorCheck } from "utils/errorCheck";
@@ -6,7 +5,8 @@ import type { FeatureOutput, ModActionResult } from "types";
 import { errorToFeature } from "utils/errorType";
 import { feature, type MethodParameters } from "utils/feature";
 import { safeMembers } from "utils/safeThings";
-import { scheduleUnban } from "utils/unbanScheduler";
+import { MILLISEC_12H } from "utils/constants";
+import { execPendingBan } from "utils/scheduler";
 
 interface P {
   isSilent: boolean;
@@ -52,7 +52,7 @@ async function method(
       })
     : undefined;
 
-  const [caseId] = await Promise.all([
+  const [newCase] = await Promise.all([
     createCase(guild, target, "BAN", moderator, reason, expiresAt),
     guild.members.ban(target.id, {
       reason: reason ?? undefined,
@@ -60,15 +60,17 @@ async function method(
     }),
   ]);
 
-  if (durationMillisec)
-    scheduleUnban(client, guild, target.id, moderator.id, durationMillisec, caseId);
+  if (durationMillisec && durationMillisec < MILLISEC_12H)
+    setTimeout(async () => {
+      await execPendingBan(newCase, guild.client);
+    }, durationMillisec);
 
   return ok({
     error: null,
     target,
     guild,
     moderator,
-    caseId,
+    caseId: newCase.id,
     action: "BAN",
     duration: durationMillisec ?? undefined,
     shouldDm: isMember,

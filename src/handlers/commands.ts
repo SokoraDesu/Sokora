@@ -12,24 +12,65 @@ import { pathToFileURL } from "node:url";
 import { DEV_IRL_TESTING_ENABLED } from "const";
 
 type RunFunction = (interaction: ChatInputCommandInteraction) => Promise<unknown>;
+
+type NativeBuilders =
+  SlashCommandBuilder | SlashCommandSubcommandBuilder | SlashCommandSubcommandGroupBuilder;
+
 interface Command {
-  data: SlashCommandBuilder | SlashCommandSubcommandBuilder | SlashCommandSubcommandGroupBuilder;
+  data: NativeBuilders;
   run: RunFunction;
 }
+type TCommand = Command & { data: SlashCommandBuilder };
+type TSubcommand = Command & { data: Exclude<NativeBuilders, SlashCommandBuilder> };
+interface TCommandesque {
+  run: RunFunction;
+  data: NativeBuilders | { build(): NativeBuilders };
+}
+interface TSubcommandesque {
+  run: RunFunction;
+  data: NativeBuilders | { build(): NativeBuilders };
+}
 
-export const commands: (Command & { data: SlashCommandBuilder })[] = [];
-export const subCommands: (Command & { data: Exclude<Command["data"], SlashCommandBuilder> })[] =
-  [];
+export const commands: TCommand[] = [];
+export const subCommands: TSubcommand[] = [];
 
 const commandsPath = path.join(process.cwd(), "src", "commands");
 
-function pushCommand(array: Command[], command: Command): void {
-  array.push({ data: command.data, run: command.run });
+const NATIVE_BUILDERS = [
+  SlashCommandBuilder,
+  SlashCommandSubcommandBuilder,
+  SlashCommandSubcommandGroupBuilder,
+] as const;
+
+function isNativeBuilder(value: unknown): value is NativeBuilders {
+  return NATIVE_BUILDERS.some(Builder => value instanceof Builder);
 }
 
-function pushSubCommand(run: RunFunction[], command: Command): void {
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function resolveData<T extends NativeBuilders>(data: unknown, origin: string): T {
+  let value: unknown = data;
+
+  if (!isNativeBuilder(value)) {
+    const build = (value as { build?: unknown } | null | undefined)?.build;
+    if (typeof build === "function") value = build.call(value);
+  }
+
+  if (!isNativeBuilder(value)) throw new Error(`${origin}: "data" is not a builder of any kind`);
+
+  return value as T;
+}
+
+function pushCommand(command: TCommand | TCommandesque): void {
+  commands.push({
+    data: resolveData<SlashCommandBuilder>(command.data, "pushCommand"),
+    run: command.run,
+  });
+}
+
+function pushSubCommand(run: RunFunction[], command: TSubcommandesque): void {
+  const data = resolveData<TSubcommand["data"]>(command.data, "pushSubCommand");
   run.push(command.run);
-  pushCommand(subCommands, command);
+  subCommands.push({ data, run: command.run });
 }
 
 async function addSubcommandGroups(
@@ -50,14 +91,24 @@ async function addSubcommandGroups(
     if (!subCommandGroupFile.isFile()) continue; // There cannot be subcommand groups of subcommand groups
     const subCommand = (await import(
       pathToFileURL(path.join(commandsPath, name, subName, subCommandGroupFile.name)).toString()
-    )) as Command & { data: SlashCommandSubcommandBuilder };
-    subCommandGroup.addSubcommand(subCommand.data);
-    pushSubCommand(run, subCommand);
+    )) as TSubcommandesque;
+
+    const data = resolveData<TSubcommand["data"]>(
+      subCommand.data,
+      path.join(name, subName, subCommandGroupFile.name),
+    );
+    if (!(data instanceof SlashCommandSubcommandBuilder))
+      throw new TypeError(
+        `${path.join(name, subName, subCommandGroupFile.name)}: expected a SlashCommandSubcommandBuilder`,
+      );
+
+    subCommandGroup.addSubcommand(data);
+    pushSubCommand(run, { data, run: subCommand.run });
   }
   command.addSubcommandGroup(subCommandGroup);
 }
 
-async function createSubCommand(name: string): Promise<Command> {
+async function createSubCommand(name: string): Promise<TCommand> {
   const run: RunFunction[] = [];
   const command = new SlashCommandBuilder()
     .setName(name.toLowerCase())
@@ -80,13 +131,16 @@ async function createSubCommand(name: string): Promise<Command> {
     if (subCommandFile.isFile()) {
       const subCommand = (await import(
         pathToFileURL(path.join(commandsPath, name, subName)).toString()
-      )) as Command & { data: SlashCommandSubcommandBuilder | SlashCommandSubcommandGroupBuilder };
-      if (subCommand.data instanceof SlashCommandSubcommandBuilder)
-        command.addSubcommand(subCommand.data);
-      else command.addSubcommandGroup(subCommand.data);
+      )) as TSubcommandesque;
 
-      pushSubCommand(run, subCommand);
-      subNames.push(subCommand.data.name);
+      const data = resolveData<TSubcommand["data"]>(subCommand.data, path.join(name, subName));
+      if (data instanceof SlashCommandSubcommandBuilder) command.addSubcommand(data);
+      else if (data instanceof SlashCommandSubcommandGroupBuilder) command.addSubcommandGroup(data);
+      else throw new Error(`${path.join(name, subName)}: unexpected builder type`);
+
+      console.debug("Pushing", command.toJSON());
+      pushSubCommand(run, { data, run: subCommand.run });
+      subNames.push(data.name);
       continue;
     }
 
@@ -121,8 +175,7 @@ async function loadCommands(): Promise<Command[]> {
     if (commandFile.isFile()) {
       console.debug("Working with", name, "cmd");
       pushCommand(
-        commands,
-        (await import(pathToFileURL(path.join(commandsPath, name)).toString())) as Command,
+        (await import(pathToFileURL(path.join(commandsPath, name)).toString())) as TCommandesque,
       );
       continue;
     }
@@ -131,7 +184,7 @@ async function loadCommands(): Promise<Command[]> {
       console.error(
         `Cannot create command group "${name.toLowerCase()}": a base command already exists with that name`,
       );
-    else pushCommand(commands, await createSubCommand(name));
+    else pushCommand(await createSubCommand(name));
   }
   console.debug("Pre-loaded commands");
   return commands;

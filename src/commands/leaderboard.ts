@@ -2,23 +2,30 @@ import { getGuildLeaderboard } from "database/leveling";
 import {
   ContainerBuilder,
   InteractionContextType,
-  SlashCommandBuilder,
   TextDisplayBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
+import { CommandBuilder } from "utils/builders";
 import { isButtonErrory } from "utils/buttonCheck";
 import { colorize, Sokolors } from "utils/colorize";
 import { COLLECTOR_DURATION } from "utils/constants";
 import { handlePages, pagedButtons } from "utils/pagination";
 import { safeEdit, safeUser } from "utils/safeThings";
 
-export const data = new SlashCommandBuilder()
-  .setName("leaderboard")
-  .setDescription("Displays the guild leaderboard.")
-  .addNumberOption(option => option.setName("page").setDescription("Page number to display."))
-  .setContexts(InteractionContextType.Guild);
+export const data = new CommandBuilder({
+  name: "leaderboard",
+  description: "Displays the guild leaderboard.",
+  contexts: [InteractionContextType.Guild],
+  arguments: {
+    page: {
+      type: "INTEGER",
+      description: "The page you want to see.",
+      required: false,
+    },
+  },
+});
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
   const guild = interaction.guild;

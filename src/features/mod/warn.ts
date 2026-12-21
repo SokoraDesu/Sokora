@@ -29,7 +29,7 @@ async function method(
 
   if (error) return fail(errorToFeature(error));
 
-  const caseId = await createCase(guild, target, "WARN", moderator, reason);
+  const { id } = await createCase(guild, target, "WARN", moderator, reason);
 
   return ok({
     title: `warned ${target.username}`,
@@ -37,7 +37,7 @@ async function method(
     moderator,
     target,
     error: null,
-    caseId,
+    caseId: id,
     guild,
     action: "WARN",
     isSilent,

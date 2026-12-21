@@ -42,7 +42,7 @@ async function method(
       title: "You have provided a channel that can’t be slowed down.",
     });
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, channel, "SLOWDOWN", moderator, reason),
     channel.setRateLimitPerUser(timeMillisec / 1000, reason ?? undefined),
   ]);
@@ -57,7 +57,7 @@ async function method(
     guild,
     error: null,
     action: "SLOWDOWN",
-    caseId,
+    caseId: id,
     expiresAt: timeMillisec
       ? Temporal.Now.instant().add({
           milliseconds: timeMillisec,

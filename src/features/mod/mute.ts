@@ -50,7 +50,7 @@ async function method(
 
   const member = await safeMember(guild, target.id);
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, target, "MUTE", moderator, reason),
     member.edit({ communicationDisabledUntil: time, reason: reason ?? undefined }),
   ]);
@@ -58,7 +58,7 @@ async function method(
   return ok({
     title: `Muted ${target.username}.`,
     reason,
-    caseId,
+    caseId: id,
     isSilent,
     moderator,
     guild,

@@ -8,4 +8,4 @@ data.db
 .eslintcache
 lifecycle.log
 .kateproject
-
+out-docs/*

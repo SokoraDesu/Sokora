@@ -32,7 +32,7 @@ async function method(
 
   const member = await safeMember(guild, target.id);
 
-  const [caseId] = await Promise.all([
+  const [{ id }] = await Promise.all([
     createCase(guild, target, "KICK", moderator, reason),
     member.kick(reason ?? undefined),
   ]);
@@ -46,7 +46,7 @@ async function method(
     target,
     isSilent,
     error: null,
-    caseId,
+    caseId: id,
   });
 }
 
