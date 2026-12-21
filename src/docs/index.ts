@@ -15,8 +15,8 @@ await Bun.file("out-docs/users/settings/user.md").write(userSettings);
 await Bun.file("out-docs/users/settings/server.md").write(serverSettings);
 
 for (const command of commands) {
-  const subcommandOf = (command as any).options.subcommandOf as string | undefined;
-  const commandName = (command as any).options.name as string;
+  const subcommandOf = command.getOptions.subcommandOf;
+  const commandName = command.getOptions.name;
 
   await Bun.file(
     `out-docs/users/commands/${subcommandOf ? subcommandOf + "/" : ""}${commandName}.md`,
@@ -31,7 +31,7 @@ const shouldCopy = confirm(
 );
 
 if (shouldCopy) {
-  console.log(Bun.color("orange", "ansi") + "Wait a second…");
+  console.log((Bun.color("orange", "ansi") ?? "") + "Wait a second…");
   await Bun.$`bun ql`
     .text()
     .catch(() => console.error("Non-zero exit from ’bun ql’. Doesn’t matter."));
@@ -77,7 +77,7 @@ if (shouldCopy) {
   );
   await mkdocsYml.write(out);
 
-  console.log(Bun.color("green", "ansi") + "Done!");
+  console.log((Bun.color("green", "ansi") ?? "") + "Done!");
 }
 
 rmSync("out-docs/", {
