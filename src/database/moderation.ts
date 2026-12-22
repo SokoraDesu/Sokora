@@ -116,7 +116,7 @@ export async function removeCase(guildID: string | number, id: number): Promise<
   await db`DELETE FROM moderation WHERE "guild_id" = ${guildID} AND id = ${id};`;
 }
 
-export async function getPendingBans(
+export async function getPendingUnbans(
   now: Temporal.Instant,
 ): Promise<{ timeLeft: number; payload: TypeOfDefinition<Case> }[]> {
   const data = values<TypeOfDefinition<Case>>(

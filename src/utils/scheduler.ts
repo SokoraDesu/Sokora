@@ -4,7 +4,7 @@ import {
   getPendingWipes,
   type PendingWipe,
 } from "database/privacy";
-import { type Case, getPendingBans } from "database/moderation";
+import { type Case, getPendingUnbans } from "database/moderation";
 import { MILLISEC_12H } from "./constants";
 import { type Client, ContainerBuilder, TextDisplayBuilder, type User } from "discord.js";
 import { errorEmbed } from "embeds/errorEmbed";
@@ -14,6 +14,7 @@ import type { TypeOfDefinition } from "types";
 import { unban } from "features/mod/unban";
 import { logChannel } from "./logChannel";
 import { mention } from "./mention";
+import { Timeouts } from "states";
 
 /**
  * Sets an interval to schedule various things.
@@ -23,17 +24,21 @@ export function scheduleTheSchedules(client: Client): void {
     const now = Temporal.Now.instant();
 
     const pendingWipes = await getPendingWipes(now);
-    const pendingBans = await getPendingBans(now);
+    const pendingUnbans = await getPendingUnbans(now);
 
-    for (const wipe of pendingWipes)
-      setTimeout(async () => {
+    for (const wipe of pendingWipes) {
+      const timeout = setTimeout(async () => {
         await execPendingWipe(wipe.payload, client);
       }, wipe.timeLeft);
+      Timeouts.GuildWipes.set(wipe.payload.guild_id, timeout);
+    }
 
-    for (const ban of pendingBans)
-      setTimeout(async () => {
-        await execPendingBan(ban.payload, client);
-      }, ban.timeLeft);
+    for (const unban of pendingUnbans) {
+      const timeout = setTimeout(async () => {
+        await execPendingUnban(unban.payload, client);
+      }, unban.timeLeft);
+      Timeouts.Unbans.set(`${unban.payload.guild_id}-${String(unban.payload.id)}`, timeout);
+    }
   }, MILLISEC_12H);
 }
 
@@ -81,7 +86,7 @@ async function execPendingWipe(payload: PendingWipe, client: Client): Promise<vo
 /**
  * (Exported because a ban could last less than 12 hours, in which case you'd have to timeout it directly)
  */
-export async function execPendingBan(
+export async function execPendingUnban(
   payload: TypeOfDefinition<Case>,
   client: Client,
 ): Promise<void> {

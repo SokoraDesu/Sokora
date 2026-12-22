@@ -14,3 +14,8 @@ export interface PotatoStateEntry {
 
 /** TODO(v0.4.x): impl this */
 export const PotatoState = new StateTracker<PotatoStateEntry>();
+
+export const Timeouts = {
+  Unbans: new StateTracker<NodeJS.Timeout>(),
+  GuildWipes: new StateTracker<NodeJS.Timeout>(),
+};

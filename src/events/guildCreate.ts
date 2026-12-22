@@ -13,6 +13,7 @@ import { safeAlertChannel } from "utils/safeThings";
 import type { Event } from "types";
 import { errorEmbed } from "embeds/errorEmbed";
 import { delPendingWipe } from "database/privacy";
+import { Timeouts } from "states";
 
 export default (async function run(guild) {
   const client = guild.client;
@@ -65,6 +66,13 @@ export default (async function run(guild) {
 
   await guild.commands.set(commands.map(command => command.data));
   await delPendingWipe(guild.id);
+  Timeouts.GuildWipes.runOn(
+    guild.id,
+    timeout => {
+      timeout.close();
+    },
+    true,
+  );
   try {
     const welcomeChannel = await safeAlertChannel(guild);
     if (!welcomeChannel.permissionsFor(guild.client.user)?.has("SendMessages")) return;
