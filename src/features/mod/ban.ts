@@ -6,7 +6,7 @@ import { errorToFeature } from "utils/errorType";
 import { feature, type MethodParameters } from "utils/feature";
 import { safeMembers } from "utils/safeThings";
 import { MILLISEC_12H } from "utils/constants";
-import { execPendingBan } from "utils/scheduler";
+import { execPendingUnban } from "utils/scheduler";
 
 interface P {
   isSilent: boolean;
@@ -62,7 +62,7 @@ async function method(
 
   if (durationMillisec && durationMillisec < MILLISEC_12H)
     setTimeout(async () => {
-      await execPendingBan(newCase, guild.client);
+      await execPendingUnban(newCase, guild.client);
     }, durationMillisec);
 
   return ok({
