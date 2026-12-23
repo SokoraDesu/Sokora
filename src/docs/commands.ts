@@ -27,6 +27,8 @@ export async function documentCommands(): Promise<
       else if (exportedValue instanceof SubcommandBuilder)
         console.warn("No subcommand name here:", file);
 
+      if (exportedValue.getOptions.name === "test") continue;
+
       instances.push(exportedValue);
     }
   }

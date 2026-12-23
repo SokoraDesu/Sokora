@@ -323,6 +323,7 @@ export type FieldData =
   | "INTEGER"
   | "mINTEGER"
   | "BOOL"
+  | "mBOOL"
   | "TIMESTAMP"
   | "mTIMESTAMP"
   | "CHANNEL"
@@ -343,6 +344,7 @@ type Maybe<T> = T | undefined;
 
 export type SqlType<T extends FieldData> = {
   BOOL: boolean;
+  mBOOL: Maybe<boolean>;
   INTEGER: number;
   mINTEGER: Maybe<number>;
   TEXT: string;
