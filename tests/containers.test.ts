@@ -1,10 +1,27 @@
-import { beforeAll, describe, expect, test, setSystemTime } from "bun:test";
-import { ContainerBuilder, SectionBuilder, TextDisplayBuilder, ThumbnailBuilder } from "discord.js";
+import { beforeAll, describe, expect, test, setSystemTime, spyOn } from "bun:test";
+import {
+  ContainerBuilder,
+  type RGBTuple,
+  SectionBuilder,
+  TextDisplayBuilder,
+  ThumbnailBuilder,
+} from "discord.js";
 import { buildModEmbed } from "embeds/modEmbed";
-import { colorize, Sokolors } from "utils/colorize";
 import { setup, state } from "./utilities";
 import type { ModEmbedOptions } from "types";
 import { mention } from "utils/mention";
+import * as ColorIsOverengineeredHere from "utils/colorize";
+import ms from "enhanced-ms";
+
+const colorizeMock = spyOn(ColorIsOverengineeredHere, "colorize").mockImplementation(
+  async (): Promise<RGBTuple> => {
+    await Promise.resolve(() => {
+      setTimeout(() => undefined, 100);
+    });
+    // arbitrarily chosen color lol
+    return [125, 176, 126];
+  },
+);
 
 beforeAll(async () => {
   await setup();
@@ -17,8 +34,7 @@ beforeAll(async () => {
 });
 
 describe("serverEmbed", () => {
-  test.todo("modEmbed", async () => {
-    // TODO: doesn’t fully work yet, because e.g. colorize() randomness
+  test("modEmbed", async () => {
     const { guild, moderator, target } = state;
 
     const testCaseOne = {
@@ -34,25 +50,82 @@ describe("serverEmbed", () => {
     } satisfies ModEmbedOptions;
 
     const expected = new ContainerBuilder()
-      .setAccentColor(await colorize({ hue: Sokolors.Green }))
+      .setAccentColor(await colorizeMock({ hue: ColorIsOverengineeredHere.Sokolors.Yellow }))
       .addSectionComponents(
         new SectionBuilder()
           .addTextDisplayComponents([
-            new TextDisplayBuilder().setContent(`**Warned ${mention(target.id, "USER")}  •  #55**`),
+            new TextDisplayBuilder().setContent(`## Warned ${mention(target.id, "USER")}  •  #55`),
             new TextDisplayBuilder().setContent(
               [`**Moderator**: ${moderator.displayName}`, `**Reason**: ${testCaseOne.reason}`].join(
                 "\n",
               ),
             ),
-            new TextDisplayBuilder().setContent(
-              `-# User ID: ${target.id} • ${mention(Date.now(), "DEFAULT_TIMESTAMP")}`,
-            ),
           ])
           .setThumbnailAccessory(new ThumbnailBuilder().setURL(target.displayAvatarURL())),
+      )
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `-# User ID: ${target.id} • ${mention(Date.now(), "DEFAULT_TIMESTAMP")}`,
+        ),
       );
 
     const embed = await buildModEmbed(testCaseOne);
 
     expect(embed).toStrictEqual(expected);
+
+    const today = Temporal.Now.instant();
+    const tomorrow = today.add({
+      hours: 24,
+    });
+    // TODO: an error for not having `duration` but having `expiresAt` made me realize that
+    // knowing that the timestamp of the action is always saved
+    // storing BOTH the duration AND when it expires (for slowdowns, tempbans, …)
+    // is error-prone and wasteful
+    // this will have to be fixed at some point
+    // (more proof that testing suite is useful lol)
+    const duration = today.until(tomorrow, {
+      largestUnit: "milliseconds",
+      smallestUnit: "milliseconds",
+    }).milliseconds;
+
+    const testCaseTwo = {
+      guild,
+      moderator,
+      action: "BAN",
+      target,
+      error: null,
+      caseId: 55,
+      title: "Banned someone",
+      reason: "They were too mean!",
+      isSilent: false,
+      duration,
+      expiresAt: tomorrow,
+    } satisfies ModEmbedOptions;
+
+    const expectedTwo = new ContainerBuilder()
+      .setAccentColor(await colorizeMock({ hue: ColorIsOverengineeredHere.Sokolors.Green }))
+      .addSectionComponents(
+        new SectionBuilder()
+          .addTextDisplayComponents([
+            new TextDisplayBuilder().setContent(`## Banned ${mention(target.id, "USER")}  •  #55`),
+            new TextDisplayBuilder().setContent(
+              [
+                `**Moderator**: ${moderator.displayName}`,
+                `**Reason**: ${testCaseTwo.reason}`,
+                `**Duration**: ${ms(duration, "fullPrecision")}`,
+              ].join("\n"),
+            ),
+          ])
+          .setThumbnailAccessory(new ThumbnailBuilder().setURL(target.displayAvatarURL())),
+      )
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `-# User ID: ${target.id} • ${mention(Date.now(), "DEFAULT_TIMESTAMP")}`,
+        ),
+      );
+
+    const embedTwo = await buildModEmbed(testCaseTwo);
+
+    expect(embedTwo).toStrictEqual(expectedTwo);
   });
 });
