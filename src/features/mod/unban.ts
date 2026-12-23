@@ -4,6 +4,7 @@ import { errorCheck } from "utils/errorCheck";
 import type { FeatureOutput, ModActionResult } from "types";
 import { errorToFeature } from "utils/errorType";
 import { feature, type MethodParameters } from "utils/feature";
+import { Timeouts } from "states";
 
 interface P {
   guild: Guild;
@@ -29,13 +30,17 @@ async function method(
 
   if (error) return fail(errorToFeature(error));
 
-  // TODO: figure out what to do if unbanning a user with a scheduled unban
-  // not critical since scheduler is wrapped on a try/catch and unbanning a non-banned user is not descructive
-  // but it still makes no sense so it should be fixed
   const [{ id }] = await Promise.all([
     createCase(guild, target, "UNBAN", moderator, reason),
     guild.members.unban(target.id, reason ?? undefined),
   ]);
+  Timeouts.Unbans.runOn(
+    `${guild.id}-${id}`,
+    timeout => {
+      timeout.close();
+    },
+    true,
+  );
 
   return ok({
     title: "Unbanned user.",

@@ -16,6 +16,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
 
   if (member.permissions.has("ManageGuild"))
     return await errorEmbed(false, {
+      interaction,
       title: "You can’t execute this command.",
       reason: "You need the **Manage Server** permission.",
     });

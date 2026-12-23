@@ -75,12 +75,12 @@ export async function buildModEmbed(modAction: ModEmbedOptions): Promise<Contain
   const generalValues = produceGeneralValues(modAction);
   const serverAvatar = (guild.icon ? guild.iconURL() : undefined) ?? undefined;
   const avatar = target && isUser(target) ? target.displayAvatarURL() : serverAvatar;
-  let title = `## ${previousCaseId ? `Edited a ${verb?.toLowerCase()} on` : verb} ${target ? mention(target.id, isUser(target) ? "USER" : "CHANNEL") : ""}`;
+  let title = `${previousCaseId ? `Edited a ${verb?.toLowerCase()} on` : verb} ${target ? mention(target.id, isUser(target) ? "USER" : "CHANNEL") : ""}`;
 
   if (previousCaseId ?? caseId) title += `  •  #${previousCaseId ?? caseId}`;
 
   const textDisplayComponents = [
-    new TextDisplayBuilder().setContent(`**${customText?.logTitle ?? title}**`),
+    new TextDisplayBuilder().setContent(`## ${customText?.logTitle ?? title}`),
     new TextDisplayBuilder().setContent(generalValues.join("\n")),
   ];
 
