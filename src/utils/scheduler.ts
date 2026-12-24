@@ -17,6 +17,40 @@ import { mention } from "./mention";
 import { Timeouts } from "states";
 
 /**
+ * Sets a timeout and stores it in state machine.
+ *
+ * @param key - On which state tracker to store it.
+ * @param timeoutKey - Key to store it with.
+ * @param callback - Callback of the timeout.
+ * @param duration - Duration of the timeout.
+ */
+export function registerTimeout(
+  key: keyof typeof Timeouts,
+  timeoutKey: string,
+  callback: () => void,
+  duration: number,
+): NodeJS.Timeout {
+  const timeout = setTimeout(callback, duration);
+  return Timeouts[key].set(timeoutKey, timeout);
+}
+
+/**
+ * Discards a timeout.
+ *
+ * @param key - On which state tracker it is.
+ * @param timeoutKey - Key its stored with.
+ */
+export function discardTimeout(key: keyof typeof Timeouts, timeoutKey: string): void {
+  Timeouts[key].runOn(
+    timeoutKey,
+    timeout => {
+      timeout.close();
+    },
+    true,
+  );
+}
+
+/**
  * Sets an interval to schedule various things.
  */
 export function scheduleTheSchedules(client: Client): void {
@@ -26,19 +60,25 @@ export function scheduleTheSchedules(client: Client): void {
     const pendingWipes = await getPendingWipes(now);
     const pendingUnbans = await getPendingUnbans(now);
 
-    for (const wipe of pendingWipes) {
-      const timeout = setTimeout(async () => {
-        await execPendingWipe(wipe.payload, client);
-      }, wipe.timeLeft);
-      Timeouts.GuildWipes.set(wipe.payload.guild_id, timeout);
-    }
+    for (const wipe of pendingWipes)
+      registerTimeout(
+        "GuildWipes",
+        wipe.payload.guild_id,
+        async () => {
+          await execPendingWipe(wipe.payload, client);
+        },
+        wipe.timeLeft,
+      );
 
-    for (const unban of pendingUnbans) {
-      const timeout = setTimeout(async () => {
-        await execPendingUnban(unban.payload, client);
-      }, unban.timeLeft);
-      Timeouts.Unbans.set(`${unban.payload.guild_id}-${String(unban.payload.id)}`, timeout);
-    }
+    for (const unban of pendingUnbans)
+      registerTimeout(
+        "Unbans",
+        `${unban.payload.guild_id}-${String(unban.payload.id)}`,
+        async () => {
+          await execPendingUnban(unban.payload, client);
+        },
+        unban.timeLeft,
+      );
   }, MILLISEC_12H);
 }
 

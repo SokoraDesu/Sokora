@@ -4,7 +4,7 @@ import { errorCheck } from "utils/errorCheck";
 import type { FeatureOutput, ModActionResult } from "types";
 import { errorToFeature } from "utils/errorType";
 import { feature, type MethodParameters } from "utils/feature";
-import { Timeouts } from "states";
+import { discardTimeout } from "utils/scheduler";
 
 interface P {
   guild: Guild;
@@ -34,13 +34,7 @@ async function method(
     createCase(guild, target, "UNBAN", moderator, reason),
     guild.members.unban(target.id, reason ?? undefined),
   ]);
-  Timeouts.Unbans.runOn(
-    `${guild.id}-${id}`,
-    timeout => {
-      timeout.close();
-    },
-    true,
-  );
+  discardTimeout("Unbans", `${guild.id}-${id}`);
 
   return ok({
     title: "Unbanned user.",

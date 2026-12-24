@@ -120,13 +120,13 @@ export async function getPendingUnbans(
   now: Temporal.Instant,
 ): Promise<{ timeLeft: number; payload: TypeOfDefinition<Case> }[]> {
   const data = values<TypeOfDefinition<Case>>(
-    await db`SELECT * FROM moderation t WHERE t.type = ${"BAN"} AND t.expires_at IS NOT NULL AND EXISTS (
+    await db`SELECT * FROM moderation t WHERE t.type = ${"BAN"} AND t.expires_at IS NOT NULL AND NOT EXISTS (
     SELECT 1
     FROM moderation t2
     WHERE t2.target_id = t.target_id
       AND t2.timestamp > t.timestamp
       AND t2.type = ${"BAN"}
-      AND t2.expires_at IS NULL
+      AND t2.guild_id = t.guild_id
     )
     ORDER BY t.timestamp DESC`,
   );
