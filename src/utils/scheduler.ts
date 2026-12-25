@@ -30,6 +30,8 @@ export function registerTimeout(
   callback: () => void,
   duration: number,
 ): NodeJS.Timeout {
+  // just in case
+  discardTimeout(key, timeoutKey);
   const timeout = setTimeout(callback, duration);
   return Timeouts[key].set(timeoutKey, timeout);
 }
