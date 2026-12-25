@@ -63,7 +63,7 @@ async function method(
   if (durationMillisec && durationMillisec < MILLISEC_12H)
     registerTimeout(
       "Unbans",
-      `${guild.id}-${String(newCase.id)}`,
+      `${guild.id}-${newCase.target_id}`,
       async () => {
         await execPendingUnban(newCase, guild.client);
       },

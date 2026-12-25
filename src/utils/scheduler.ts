@@ -73,7 +73,7 @@ export function scheduleTheSchedules(client: Client): void {
     for (const unban of pendingUnbans)
       registerTimeout(
         "Unbans",
-        `${unban.payload.guild_id}-${String(unban.payload.id)}`,
+        `${unban.payload.guild_id}-${unban.payload.target_id}`,
         async () => {
           await execPendingUnban(unban.payload, client);
         },
