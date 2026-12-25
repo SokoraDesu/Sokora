@@ -125,7 +125,7 @@ export async function getPendingUnbans(
     FROM moderation t2
     WHERE t2.target_id = t.target_id
       AND t2.timestamp > t.timestamp
-      AND t2.type = ${"BAN"}
+      AND (t2.type = ${"BAN"} OR t2.type = ${"UNBAN"})
       AND t2.guild_id = t.guild_id
     )
     ORDER BY t.timestamp DESC`,

@@ -25,16 +25,8 @@ export default (async function run(ban) {
           FROM moderation t2
           WHERE t2.target_id = t.target_id
             AND t2.timestamp > t.timestamp
-            AND t2.type = ${"BAN"}
+            AND (t2.type = ${"BAN"} OR t2.type = ${"UNBAN"})
             AND t2.guild_id = t.guild_id
-        )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation t3
-          WHERE t3.type = ${"UNBAN"}
-            AND t3.target_id = t.target_id
-            AND t3.guild_id = t.guild_id
-            AND t3.timestamp > t.timestamp
         )
       ORDER BY t.timestamp DESC
       LIMIT 1`,
