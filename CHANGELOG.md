@@ -64,6 +64,7 @@
 - RPS using wrong name when playing with a bot
 - Removed duplicate (sometimes triplicate) database calls from starboard and news modules.
 - Temporary bans avobe 24 days would either not work or unban the user early.
+- In some cases, permanent bans would be undone if a temporary ban existed prior.
 
 ## 0.3.3 - 07/07/2026
 

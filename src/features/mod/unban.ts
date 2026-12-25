@@ -30,11 +30,11 @@ async function method(
 
   if (error) return fail(errorToFeature(error));
 
-  const [{ id }] = await Promise.all([
+  const [{ id: caseId }] = await Promise.all([
     createCase(guild, target, "UNBAN", moderator, reason),
     guild.members.unban(target.id, reason ?? undefined),
   ]);
-  discardTimeout("Unbans", `${guild.id}-${id}`);
+  discardTimeout("Unbans", `${guild.id}-${target.id}`);
 
   return ok({
     title: "Unbanned user.",
@@ -44,7 +44,7 @@ async function method(
     guild,
     action: "UNBAN",
     target,
-    caseId: id,
+    caseId,
     error: null,
   });
 }
