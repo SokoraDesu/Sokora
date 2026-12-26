@@ -643,25 +643,20 @@ export async function setSetting<K extends keyof TS, S extends SettingKeyFor<K>>
   value: SettingReturnType<K, S>,
 ): Promise<void> {
   const settings: SettingsFor<K> = settingsDefinition[key].settings;
-  const _set = settings[setting] as SettingsGlueFix1<K, S>;
+  const _set = settings[setting] as Setting<K, S>;
 
-  const isObject = _set.type == "OBJECT";
-  const isIterable = _set.iterable == true;
-  const isArray = Array.isArray(value);
-
-  if (!isArray && isIterable)
+  if (!Array.isArray(value) && _set.iterable == true)
     throw new Error(
       `Attempted to set ${key}.${setting} (WHICH IS ITERABLE!) to something that is NOT a JS Array.`,
     );
 
-  // FIXME: ???
-  const set: unknown = isArray && !isObject ? dekominator(value) : value;
+  const set = Array.isArray(value) && _set.type != "OBJECT" ? dekominator(value) : value;
   const keySetting = `${key}.${setting}`;
   const [table, ent] = clause(db, key);
   await db.begin(async tx => {
     // Two queries for one thing ? We could shorten it if we ever go with one DB ("on duplicate, update" kind of thing)
     await deleteQuery(entityID, keySetting, tx);
-    await (isObject
+    await (_set.type == "OBJECT"
       ? tx`INSERT INTO ${table} (${ent}, "key", "parameters") VALUES (${entityID}, ${keySetting}, ${set});`
       : tx`INSERT INTO ${table} (${ent}, "key", "value") VALUES (${entityID}, ${keySetting}, ${set});`);
   }); // Auto-commits if nothing goes wrong
