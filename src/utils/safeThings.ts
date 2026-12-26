@@ -117,6 +117,7 @@ export async function safeMember(guild: Guild, id: string): Promise<GuildMember>
 }
 
 export async function safeMembers(guild: Guild): Promise<Collection<string, GuildMember>> {
+  if (!guild?.members) throw new Error("No #members in guild");
   return guild.members.cache ?? (await guild.members.fetch());
 }
 
@@ -140,7 +141,7 @@ export async function safeUser(
  * @param id - The ID of the guild.
  * @returns A guild.
  */
-export async function safeGuild(client: Client, id: string): Promise<Guild> {
+export async function safeGuild(client: Client, id: string): Promise<Guild | undefined> {
   return client.guilds.cache.get(id) ?? (await client.guilds.fetch(id));
 }
 

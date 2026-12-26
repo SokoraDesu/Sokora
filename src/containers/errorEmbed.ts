@@ -190,13 +190,13 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
   if (!client) throw new Error("errorEmbed cannot work without a client. This is a problem.");
 
   const error = errorType(options.error);
-  console.error(
-    isException ? "EXCEPTION" : "USER ERROR",
-    ">>>",
-    (options.title ?? "Something went wrong") + "\n",
-    (options.reason ?? "(No desc.)") + "\n",
-    error,
-  );
+  if (isException)
+    console.error(
+      "EXCEPTION >>>",
+      (options.title ?? "Something went wrong") + "\n",
+      (options.reason ?? "(No desc.)") + "\n",
+      error,
+    );
 
   const [container, files] = await buildErrorEmbed(options);
   const internalPayload: MessageCreateOptions = {
