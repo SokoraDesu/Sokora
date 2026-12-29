@@ -127,7 +127,6 @@ async function createSubCommand(name: string): Promise<TCommand> {
 
   for (const subCommandFile of sortedSubFiles) {
     const subName = subCommandFile.name;
-    console.debug("Subcommand", subName);
     if (subCommandFile.isFile()) {
       const subCommand = (await import(
         pathToFileURL(path.join(commandsPath, name, subName)).toString()
@@ -138,7 +137,6 @@ async function createSubCommand(name: string): Promise<TCommand> {
       else if (data instanceof SlashCommandSubcommandGroupBuilder) command.addSubcommandGroup(data);
       else throw new Error(`${path.join(name, subName)}: unexpected builder type`);
 
-      console.debug("Pushing", command.toJSON());
       pushSubCommand(run, { data, run: subCommand.run });
       subNames.push(data.name);
       continue;
@@ -168,10 +166,10 @@ async function loadCommands(): Promise<Command[]> {
 
   for (const commandFile of sortedFiles) {
     const name = commandFile.name;
-    if (name === "test.ts" && !DEV_IRL_TESTING_ENABLED) {
-      console.debug("Skipping IRL test suite.");
-      continue;
-    }
+    if (name === "test.ts")
+      if (DEV_IRL_TESTING_ENABLED) console.warn("Including IRL test suite.");
+      else continue;
+
     if (commandFile.isFile()) {
       console.debug("Working with", name, "cmd");
       pushCommand(
@@ -207,9 +205,7 @@ export async function registerGuildCommands(client: Client): Promise<void> {
   for (const guildID of guilds.keys())
     await guilds.get(guildID)?.commands.set(commands.map(command => command.data));
 
-  console.log("Loaded", guilds.size, "guilds");
-
-  console.log("Loaded guild commands");
+  console.log("Loaded guild commands for", guilds.size, "guilds");
 }
 
 export async function registerGlobalCommands(client: Client): Promise<void> {

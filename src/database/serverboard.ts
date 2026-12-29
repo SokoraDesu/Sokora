@@ -11,7 +11,7 @@ import {
 import { client } from "botfile";
 import { db, values } from "database/index";
 import { getSetting } from "database/settings";
-import { safeChannel, safeGuild, safeMember } from "utils/safeThings";
+import { safeChannel, safeGuild, safeMember, safeMembers } from "utils/safeThings";
 import { IS_CANARY } from "const";
 import { as } from "types";
 import { mention } from "utils/mention";
@@ -68,7 +68,7 @@ export async function getServerboardEntry(
   const { guild, invite } = options;
   const { premiumTier, premiumSubscriptionCount } = guild;
   const boostCount = premiumSubscriptionCount ?? 0;
-  const boosters = guild.members.cache.filter(member => member.premiumSince);
+  const boosters = (await safeMembers(guild)).filter(member => member.premiumSince);
   const client = guild.client.user.id;
   const owner = await guild.fetchOwner();
 
@@ -175,7 +175,7 @@ export async function getServerboardEntry(
 
 async function listPublicServers(): Promise<
   {
-    guildID: string;
+    guild_id: string;
     showInvite: boolean;
     inviteChannelId: string | undefined;
   }[]
@@ -183,9 +183,9 @@ async function listPublicServers(): Promise<
   if (IS_CANARY)
     return client.guilds.cache
       .keys()
-      .map(guildID => {
+      .map(guild_id => {
         return {
-          guildID,
+          guild_id,
           showInvite: false,
           inviteChannelId: undefined,
         };
@@ -193,22 +193,22 @@ async function listPublicServers(): Promise<
       .toArray();
 
   const publicGuildSet = new Set(
-    values<{ guildID: string }>(
+    values<{ guild_id: string }>(
       await db`SELECT * FROM settings WHERE "key" = ${"serverboard.shown"} AND "value" = ${"true"};`,
-    ).map(entry => entry.guildID),
+    ).map(entry => entry.guild_id),
   );
 
   const inviteGuildsSet = new Set(
-    values<{ guildID: string }>(
+    values<{ guild_id: string }>(
       await db`SELECT * FROM settings WHERE "key" = ${"serverboard.server_invite"} AND "value" = ${"true"};`,
-    ).map(entry => entry.guildID),
+    ).map(entry => entry.guild_id),
   );
 
   return Promise.all(
     [...publicGuildSet].map(async entry => {
       const inviteChannel = await getSetting(entry, "serverboard", "invite_channel");
       return {
-        guildID: entry,
+        guild_id: entry,
         showInvite: inviteGuildsSet.has(entry),
         inviteChannelId: inviteChannel?.toString(),
       };
@@ -216,9 +216,9 @@ async function listPublicServers(): Promise<
   );
 }
 
-async function deletePublicServer(guildID: string): Promise<void> {
+async function deletePublicServer(guild_id: string): Promise<void> {
   try {
-    await db`DELETE FROM settings WHERE "guildID" = ${guildID} AND "key" = ${"serverboard.shown"} AND "value" = ${"true"};`;
+    await db`DELETE FROM settings WHERE "guild_id" = ${guild_id} AND "key" = ${"serverboard.shown"} AND "value" = ${"true"};`;
   } catch (error) {
     return await errorEmbed(true, {
       client,
@@ -237,14 +237,17 @@ export async function fetchServerboard(client: Client): Promise<ServerboardEntry
   const returnValue = await Promise.all(
     (await listPublicServers()).map(async entry => {
       try {
+        if (!entry.guild_id) throw new Error("unknown guild");
+        const guild = await safeGuild(client, entry.guild_id);
+        if (!guild) throw new Error("unknown guild"); // type assert
         return {
-          guild: await safeGuild(client, entry.guildID),
+          guild,
           showInvite: entry.showInvite,
           inviteChannelId: entry.inviteChannelId,
         };
       } catch (error) {
         if (String(error).toLowerCase().includes("unknown guild")) {
-          await deletePublicServer(entry.guildID);
+          await deletePublicServer(entry.guild_id);
           return null;
         }
         throw error;

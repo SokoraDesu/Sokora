@@ -134,6 +134,14 @@ export async function execPendingUnban(
 ): Promise<void> {
   const { target_id, moderator_id, id } = payload;
   const guild = await safeGuild(client, payload.guild_id);
+  if (!guild) {
+    await errorEmbed(false, {
+      client,
+      title: `Guild ${payload.guild_id} no longer exists.`,
+      fileName: "unbanScheduler",
+    });
+    return;
+  }
   try {
     if (!client.guilds.cache.has(guild.id)) {
       await errorEmbed(false, {

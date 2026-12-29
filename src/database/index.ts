@@ -2,6 +2,7 @@ import { SQL } from "bun";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { DATABASE_URL } from "const";
+import { moveV03toV04 } from "../../migrations";
 
 if (!DATABASE_URL) throw new Error("No DATABASE_URL");
 
@@ -82,7 +83,10 @@ async function applyMigrations(after?: string): Promise<void> {
   console.log("Database updated successfully");
 }
 
-export async function updateDatabase(shouldForce?: boolean): Promise<void> {
+export async function updateDatabase(
+  shouldForce?: boolean,
+  shouldMigrateToPostgres?: boolean,
+): Promise<void> {
   try {
     if (shouldForce) throw new Error("force");
     const DBversion = values<string>(
@@ -106,4 +110,11 @@ export async function updateDatabase(shouldForce?: boolean): Promise<void> {
     `.simple();
     await applyMigrations();
   }
+
+  if (shouldMigrateToPostgres)
+    try {
+      await moveV03toV04("./data.db", db);
+    } catch (error) {
+      console.error("[MIGRATION ERR]", error);
+    }
 }

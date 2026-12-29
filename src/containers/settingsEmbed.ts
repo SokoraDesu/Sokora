@@ -75,6 +75,7 @@ import { safeCustomId, safeEdit, safeReply } from "utils/safeThings";
 import { setMap } from "utils/setMap";
 import { isButtonErrory } from "utils/buttonCheck";
 import { modalSubmit } from "utils/modalSubmit";
+import { errorEmbed } from "./errorEmbed";
 
 const OBJECTS_PER_ITR_PAGE = 10;
 
@@ -1052,330 +1053,33 @@ export async function settingsEmbed<K extends keyof TS>(
   });
   const collector = reply.createMessageComponentCollector({ time: COLLECTOR_DURATION });
   collector.on("collect", async (replyInteraction: SI) => {
-    collector.resetTimer({ time: COLLECTOR_DURATION });
-    const cID = replyInteraction.customId;
+    try {
+      collector.resetTimer({ time: COLLECTOR_DURATION });
+      const cID = replyInteraction.customId;
 
-    async function updateBaseObjectContainer(
-      currentObjectState: ObjectState<K, SettingKeyFor<K>>,
-      updatedState: ObjectState<K, SettingKeyFor<K>>,
-    ): Promise<Message | InteractionResponse> {
-      return await safeEdit({
-        interaction: replyInteraction,
-        editOptions: {
-          components: [
-            await constructBaseObjectView(
-              MkControlObject(ctl.key, currentObjectState.setting, ctl.id),
-              methods,
-              updatedState,
-              uID,
-            ),
-          ],
-        },
-      });
-    }
-
-    switch (cID) {
-      /// RESET CTL ///
-      case EXEMPT_CIDs.RESET: {
-        ResetStateMachine.set(uID, { working: true, targets: new Set() });
-        await safeEdit({
+      async function updateBaseObjectContainer(
+        currentObjectState: ObjectState<K, SettingKeyFor<K>>,
+        updatedState: ObjectState<K, SettingKeyFor<K>>,
+      ): Promise<Message | InteractionResponse> {
+        return await safeEdit({
           interaction: replyInteraction,
           editOptions: {
             components: [
-              await constructBaseSettingsEmbed(ctl, methods, {
-                mode: "reset",
-                resetting: resetting().targets,
-              }),
-            ],
-          },
-        });
-        break;
-      }
-      case EXEMPT_CIDs.RESET_CANCEL: {
-        await fullyResetResetting(replyInteraction);
-        break;
-      }
-      case EXEMPT_CIDs.RESET_ALL: {
-        const confirmInteraction = await confirmResetModal(replyInteraction);
-        if (!confirmInteraction) {
-          await fullyResetResetting(replyInteraction);
-          break;
-        }
-
-        await resetSettingCategory(ctl.id, ctl.key);
-        await safeEdit({
-          interaction: replyInteraction,
-          editOptions: {
-            components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
-          },
-        });
-        await safeReply({
-          interaction: confirmInteraction,
-          replyOptions: {
-            components: [
-              await constructModalContainer(
-                `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Everything got reset**`,
-                `All **${ctl.key}** settings were reset to their default values.`,
-                Sokolors.Red,
+              await constructBaseObjectView(
+                MkControlObject(ctl.key, currentObjectState.setting, ctl.id),
+                methods,
+                updatedState,
+                uID,
               ),
             ],
-            flags: ["IsComponentsV2", "Ephemeral"],
           },
         });
-        resetResetting();
-        break;
       }
-      case EXEMPT_CIDs.RESET_PROCEED_W_SELECTED: {
-        const confirmInteraction = await confirmResetModal(replyInteraction);
-        if (!confirmInteraction) {
-          await fullyResetResetting(replyInteraction);
-          break;
-        }
 
-        const resettingValue = resetting().targets;
-        await Promise.all(
-          setMap(resettingValue, async v => {
-            await resetSetting(ctl.id, ctl.key, v.replace("resettgt_", "") as S);
-          }),
-        );
-        await safeReply({
-          interaction: confirmInteraction,
-          replyOptions: {
-            components: [
-              await constructModalContainer(
-                `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}The settings got reset**`,
-                `The **${setMap(resettingValue, s => humanizeSettings(s.replace("resettgt_", "")), true).join(", ")}** settings were reset to their default values.`,
-                Sokolors.Red,
-              ),
-            ],
-            flags: ["IsComponentsV2", "Ephemeral"],
-          },
-        });
-        resetResetting();
-        await safeEdit({
-          interaction: replyInteraction,
-          editOptions: {
-            components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
-          },
-        });
-        break;
-      }
-      /// OBJECT CTL ///
-      /// ("マトリョシカ (Matryoshka)" is a banger, just so you know)
-      /// (or Matoryoshka, however its spelled, you'll find it both ways)
-      case EXEMPT_CIDs.OBJECT_GO_BACK: {
-        const previousState = safelyGetObjectState();
-        if (previousState.views === "itr_obj_child") {
-          const updatedState = OSMSet(uID, {
-            ...previousState,
-            views: "default",
-            settingState: {},
-            openSettingGuid: undefined,
-          });
-
-          await updateBaseObjectContainer(previousState, updatedState);
-        } else {
-          await safeEdit({
-            interaction: replyInteraction,
-            editOptions: {
-              components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
-            },
-          });
-          ObjectStateMachine.delete(uID);
-        }
-        break;
-      }
-      case EXEMPT_CIDs.OBJECT_SAVE: {
-        const currentObjectState = safelyGetObjectState();
-        const finalValue = {
-          ...currentObjectState.settingState,
-          $: currentObjectState.openSettingGuid,
-        };
-        const previous = ((await methods.getSettingPlease(ctl.key, currentObjectState.setting)) ??
-          []) as { $: string; [k: string]: unknown }[];
-
-        console.debug("Storing final value…", finalValue);
-        if (
-          isSettingValueValid([finalValue], {
-            key: currentObjectState.key,
-            setting: currentObjectState.setting,
-          })
-        ) {
-          const finalThing = t<K, S>(
-            (finalValue.$
-              ? [...previous.filter(v => v.$ != finalValue.$), finalValue]
-              : [...previous, { ...finalValue, $: Bun.randomUUIDv7() }]
-            ).toSorted((currentObjectState.settingDef as IterableObjectSetting).sorting),
-          );
-          console.debug("Actual final thing", finalThing);
-          await methods.setSettingPlease(ctl.key, currentObjectState.setting, finalThing);
-          await safeReply({
-            interaction,
-            replyOptions: {
-              components: [
-                await constructModalContainer(
-                  `${dotCheck({ string: "✅", twoSides: true, includeString: true })}**Object created successfully!**`,
-                  "All settings were stored successfully.",
-                  Sokolors.Green,
-                ),
-              ],
-              flags: ["Ephemeral", "IsComponentsV2"],
-            },
-          });
-
-          const updatedState = OSMSet(uID, {
-            ...currentObjectState,
-            views: "default",
-            settingState: {},
-          });
-
-          await updateBaseObjectContainer(currentObjectState, updatedState);
-        } else
-          await safeReply({
-            interaction,
-            replyOptions: {
-              components: [
-                await constructModalContainer(
-                  `${dotCheck({ string: "❌", twoSides: true, includeString: true })}**Something went wrong!**`,
-                  "We had some sort of error and don’t exactly know which. Care to try again?",
-                  Sokolors.Red,
-                ),
-              ],
-              flags: ["Ephemeral", "IsComponentsV2"],
-            },
-          });
-        break;
-      }
-      case EXEMPT_CIDs.OBJECT_CREATE: {
-        const currentObjectState = safelyGetObjectState();
-        const lbl = new ContainerBuilder();
-        const subCtl = MkControlObject(ctl.key, currentObjectState.setting, ctl.id);
-        const updatedState = OSMSet(uID, {
-          ...currentObjectState,
-          views: "create_or_save",
-        });
-
-        await baseObjectViewPrefixGenerator(lbl, updatedState);
-        objectEntriesGenerator(subCtl, updatedState.settingState, lbl);
-        baseObjectViewSuffixGenerator(subCtl, lbl, updatedState, true);
-
-        await safeEdit({ interaction: replyInteraction, editOptions: { components: [lbl] } });
-        break;
-      }
-      case EXEMPT_CIDs.OBJECT_DELETE_CHILD: {
-        const confirmInteraction = await confirmResetModal(replyInteraction);
-        if (!confirmInteraction) {
-          await fullyResetResetting(replyInteraction);
-          break;
-        }
-
-        const currentObjectState = safelyGetObjectState();
-        const target = (await methods.getSettingPlease(
-          currentObjectState.key,
-          currentObjectState.setting,
-        )) as { $: string }[];
-
-        const result = target.filter(v => v.$ != currentObjectState.openSettingGuid);
-        await methods.setSettingPlease(
-          currentObjectState.key,
-          currentObjectState.setting,
-          t<K, S>(result),
-        );
-
-        const updatedState = OSMSet(uID, {
-          ...currentObjectState,
-          views: "default",
-          settingState: {},
-        });
-
-        await safeReply({
-          interaction: confirmInteraction,
-          replyOptions: {
-            components: [
-              await constructModalContainer(
-                `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Child object deleted**`,
-                "Chosen object was successfully deleted.",
-                Sokolors.Red,
-              ),
-            ],
-            flags: ["IsComponentsV2", "Ephemeral"],
-          },
-        });
-        await updateBaseObjectContainer(currentObjectState, updatedState);
-        break;
-      }
-      case EXEMPT_CIDs.OBJECT_CLEAR: {
-        const confirmInteraction = await confirmResetModal(replyInteraction);
-        if (!confirmInteraction) {
-          await fullyResetResetting(replyInteraction);
-          break;
-        }
-
-        const currentObjectState = safelyGetObjectState();
-        await methods.setSettingPlease(
-          currentObjectState.key,
-          currentObjectState.setting,
-          t<K, S>([]),
-        );
-
-        const updatedState = OSMSet(uID, {
-          ...currentObjectState,
-          views: "default",
-          settingState: {},
-        });
-
-        await safeReply({
-          interaction: confirmInteraction,
-          replyOptions: {
-            components: [
-              await constructModalContainer(
-                `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Iterable object cleared**`,
-                "All child objects were deleted.",
-                Sokolors.Red,
-              ),
-            ],
-            flags: ["IsComponentsV2", "Ephemeral"],
-          },
-        });
-        await updateBaseObjectContainer(currentObjectState, updatedState);
-        break;
-      }
-      case EXEMPT_CIDs.PG_CNT:
-      case EXEMPT_CIDs.PG_LEFT:
-      case EXEMPT_CIDs.PG_RIGHT: {
-        if (await isButtonErrory({ i: replyInteraction as ButtonInteraction, interaction, reply }))
-          return;
-
-        const currentObjectState = safelyGetObjectState();
-        if (currentObjectState.views != "default") return;
-
-        const page = await handlePages({
-          i: replyInteraction as ButtonInteraction,
-          page: currentObjectState.page,
-          pages: currentObjectState.pages,
-          collector,
-        });
-
-        const updatedState = OSMSet(uID, {
-          ...currentObjectState,
-          views: "default",
-          settingState: {},
-          page,
-        });
-
-        await updateBaseObjectContainer(currentObjectState, updatedState);
-        break;
-      }
-      default: {
-        const resetState = resetting();
-        if (resetState.working) {
-          await replyInteraction.deferUpdate();
-
-          const targetsSoFar = new Set(resetState.targets);
-          if (targetsSoFar.has(cID)) targetsSoFar.delete(cID);
-          else targetsSoFar.add(cID);
-          ResetStateMachine.set(uID, { working: true, targets: targetsSoFar });
-
+      switch (cID) {
+        /// RESET CTL ///
+        case EXEMPT_CIDs.RESET: {
+          ResetStateMachine.set(uID, { working: true, targets: new Set() });
           await safeEdit({
             interaction: replyInteraction,
             editOptions: {
@@ -1387,76 +1091,387 @@ export async function settingsEmbed<K extends keyof TS>(
               ],
             },
           });
-        } else if (ObjectStateMachine.has(uID)) {
-          console.debug("Using OSM uID for call to", replyInteraction.customId);
-          const currentObjectState = safelyGetObjectState();
-          const subCtl = MkControlObject(ctl.key, currentObjectState.setting, ctl.id);
-          const lbl = new ContainerBuilder();
-          let updatedState: ObjectState<K, S>;
+          break;
+        }
+        case EXEMPT_CIDs.RESET_CANCEL: {
+          await fullyResetResetting(replyInteraction);
+          break;
+        }
+        case EXEMPT_CIDs.RESET_ALL: {
+          const confirmInteraction = await confirmResetModal(replyInteraction);
+          if (!confirmInteraction) {
+            await fullyResetResetting(replyInteraction);
+            break;
+          }
 
-          if (cID.startsWith("+")) {
-            const heldSettings = (await methods.getSettingPlease(ctl.key, subCtl.subKey)) as Record<
-              string,
-              SettingSettableValue
-            >[];
-            const guid = cID.replace("+", "");
-            const settingToLoad = heldSettings.find(v => v.$ == guid);
-            if (!settingToLoad)
-              throw new Error(
-                `Attempted to load setting with GUID ${guid}, but such setting does not exist!`,
-              );
+          await resetSettingCategory(ctl.id, ctl.key);
+          await safeEdit({
+            interaction: replyInteraction,
+            editOptions: {
+              components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
+            },
+          });
+          await safeReply({
+            interaction: confirmInteraction,
+            replyOptions: {
+              components: [
+                await constructModalContainer(
+                  `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Everything got reset**`,
+                  `All **${ctl.key}** settings were reset to their default values.`,
+                  Sokolors.Red,
+                ),
+              ],
+              flags: ["IsComponentsV2", "Ephemeral"],
+            },
+          });
+          resetResetting();
+          break;
+        }
+        case EXEMPT_CIDs.RESET_PROCEED_W_SELECTED: {
+          const confirmInteraction = await confirmResetModal(replyInteraction);
+          if (!confirmInteraction) {
+            await fullyResetResetting(replyInteraction);
+            break;
+          }
 
-            updatedState = OSMSet(uID, {
-              ...currentObjectState,
-              views: "itr_obj_child",
-              openSettingGuid: guid,
-              settingState: settingToLoad,
+          const resettingValue = resetting().targets;
+          await Promise.all(
+            setMap(resettingValue, async v => {
+              await resetSetting(ctl.id, ctl.key, v.replace("resettgt_", "") as S);
+            }),
+          );
+          await safeReply({
+            interaction: confirmInteraction,
+            replyOptions: {
+              components: [
+                await constructModalContainer(
+                  `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}The settings got reset**`,
+                  `The **${setMap(resettingValue, s => humanizeSettings(s.replace("resettgt_", "")), true).join(", ")}** settings were reset to their default values.`,
+                  Sokolors.Red,
+                ),
+              ],
+              flags: ["IsComponentsV2", "Ephemeral"],
+            },
+          });
+          resetResetting();
+          await safeEdit({
+            interaction: replyInteraction,
+            editOptions: {
+              components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
+            },
+          });
+          break;
+        }
+        /// OBJECT CTL ///
+        /// ("マトリョシカ (Matryoshka)" is a banger, just so you know)
+        /// (or Matoryoshka, however its spelled, you'll find it both ways)
+        case EXEMPT_CIDs.OBJECT_GO_BACK: {
+          const previousState = safelyGetObjectState();
+          if (previousState.views === "itr_obj_child") {
+            const updatedState = OSMSet(uID, {
+              ...previousState,
+              views: "default",
+              settingState: {},
+              openSettingGuid: undefined,
             });
+
+            await updateBaseObjectContainer(previousState, updatedState);
           } else {
-            const settingState = await toggleHandler(replyInteraction, interaction, subCtl);
-            if (!settingState)
-              throw new Error(
-                "settingState (return of toggleHandler) should NOT be undefined while collecting DEFAULT CASE and within an OBJECT view.",
-              );
+            await safeEdit({
+              interaction: replyInteraction,
+              editOptions: {
+                components: [await constructBaseSettingsEmbed(ctl, methods, { mode: "normal" })],
+              },
+            });
+            ObjectStateMachine.delete(uID);
+          }
+          break;
+        }
+        case EXEMPT_CIDs.OBJECT_SAVE: {
+          const currentObjectState = safelyGetObjectState();
+          const finalValue = {
+            ...currentObjectState.settingState,
+            $: currentObjectState.openSettingGuid,
+          };
+          const previous = ((await methods.getSettingPlease(ctl.key, currentObjectState.setting)) ??
+            []) as { $: string; [k: string]: unknown }[];
 
-            const previousSettingValue = (await methods.getSettingPlease(
-              currentObjectState.key,
-              currentObjectState.setting,
-            )) as unknown as Record<string, SettingSettableValue>;
-
-            console.debug(settingState, "<<< set SETTING to this");
-
-            updatedState = OSMSet(uID, {
-              ...currentObjectState,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-              settingState: {
-                ...previousSettingValue,
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                ...(settingState as any),
+          console.debug("Storing final value…", finalValue);
+          if (
+            isSettingValueValid([finalValue], {
+              key: currentObjectState.key,
+              setting: currentObjectState.setting,
+            })
+          ) {
+            const finalThing = t<K, S>(
+              (finalValue.$
+                ? [...previous.filter(v => v.$ != finalValue.$), finalValue]
+                : [...previous, { ...finalValue, $: Bun.randomUUIDv7() }]
+              ).toSorted((currentObjectState.settingDef as IterableObjectSetting).sorting),
+            );
+            console.debug("Actual final thing", finalThing);
+            await methods.setSettingPlease(ctl.key, currentObjectState.setting, finalThing);
+            await safeReply({
+              interaction,
+              replyOptions: {
+                components: [
+                  await constructModalContainer(
+                    `${dotCheck({ string: "✅", twoSides: true, includeString: true })}**Object created successfully!**`,
+                    "All settings were stored successfully.",
+                    Sokolors.Green,
+                  ),
+                ],
+                flags: ["Ephemeral", "IsComponentsV2"],
               },
             });
 
-            await methods.setSettingPlease(
-              updatedState.key,
-              updatedState.setting,
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-              updatedState.settingState as any,
-            );
-          }
+            const updatedState = OSMSet(uID, {
+              ...currentObjectState,
+              views: "default",
+              settingState: {},
+            });
+
+            await updateBaseObjectContainer(currentObjectState, updatedState);
+          } else
+            await safeReply({
+              interaction,
+              replyOptions: {
+                components: [
+                  await constructModalContainer(
+                    `${dotCheck({ string: "❌", twoSides: true, includeString: true })}**Something went wrong!**`,
+                    "We had some sort of error and don’t exactly know which. Care to try again?",
+                    Sokolors.Red,
+                  ),
+                ],
+                flags: ["Ephemeral", "IsComponentsV2"],
+              },
+            });
+          break;
+        }
+        case EXEMPT_CIDs.OBJECT_CREATE: {
+          const currentObjectState = safelyGetObjectState();
+          const lbl = new ContainerBuilder();
+          const subCtl = MkControlObject(ctl.key, currentObjectState.setting, ctl.id);
+          const updatedState = OSMSet(uID, {
+            ...currentObjectState,
+            views: "create_or_save",
+          });
 
           await baseObjectViewPrefixGenerator(lbl, updatedState);
           objectEntriesGenerator(subCtl, updatedState.settingState, lbl);
           baseObjectViewSuffixGenerator(subCtl, lbl, updatedState, true);
 
           await safeEdit({ interaction: replyInteraction, editOptions: { components: [lbl] } });
-        } else
-          await toggleHandler(
-            replyInteraction,
-            interaction,
-            ctl as unknown as ControlObject<K, S>,
-            methods,
+          break;
+        }
+        case EXEMPT_CIDs.OBJECT_DELETE_CHILD: {
+          const confirmInteraction = await confirmResetModal(replyInteraction);
+          if (!confirmInteraction) {
+            await fullyResetResetting(replyInteraction);
+            break;
+          }
+
+          const currentObjectState = safelyGetObjectState();
+          const target = (await methods.getSettingPlease(
+            currentObjectState.key,
+            currentObjectState.setting,
+          )) as { $: string }[];
+
+          const result = target.filter(v => v.$ != currentObjectState.openSettingGuid);
+          await methods.setSettingPlease(
+            currentObjectState.key,
+            currentObjectState.setting,
+            t<K, S>(result),
           );
+
+          const updatedState = OSMSet(uID, {
+            ...currentObjectState,
+            views: "default",
+            settingState: {},
+          });
+
+          await safeReply({
+            interaction: confirmInteraction,
+            replyOptions: {
+              components: [
+                await constructModalContainer(
+                  `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Child object deleted**`,
+                  "Chosen object was successfully deleted.",
+                  Sokolors.Red,
+                ),
+              ],
+              flags: ["IsComponentsV2", "Ephemeral"],
+            },
+          });
+          await updateBaseObjectContainer(currentObjectState, updatedState);
+          break;
+        }
+        case EXEMPT_CIDs.OBJECT_CLEAR: {
+          const confirmInteraction = await confirmResetModal(replyInteraction);
+          if (!confirmInteraction) {
+            await fullyResetResetting(replyInteraction);
+            break;
+          }
+
+          const currentObjectState = safelyGetObjectState();
+          await methods.setSettingPlease(
+            currentObjectState.key,
+            currentObjectState.setting,
+            t<K, S>([]),
+          );
+
+          const updatedState = OSMSet(uID, {
+            ...currentObjectState,
+            views: "default",
+            settingState: {},
+          });
+
+          await safeReply({
+            interaction: confirmInteraction,
+            replyOptions: {
+              components: [
+                await constructModalContainer(
+                  `**${dotCheck({ string: "🗑️", twoSides: true, includeString: true })}Iterable object cleared**`,
+                  "All child objects were deleted.",
+                  Sokolors.Red,
+                ),
+              ],
+              flags: ["IsComponentsV2", "Ephemeral"],
+            },
+          });
+          await updateBaseObjectContainer(currentObjectState, updatedState);
+          break;
+        }
+        case EXEMPT_CIDs.PG_CNT:
+        case EXEMPT_CIDs.PG_LEFT:
+        case EXEMPT_CIDs.PG_RIGHT: {
+          if (
+            await isButtonErrory({ i: replyInteraction as ButtonInteraction, interaction, reply })
+          )
+            return;
+
+          const currentObjectState = safelyGetObjectState();
+          if (currentObjectState.views != "default") return;
+
+          const page = await handlePages({
+            i: replyInteraction as ButtonInteraction,
+            page: currentObjectState.page,
+            pages: currentObjectState.pages,
+            collector,
+          });
+
+          const updatedState = OSMSet(uID, {
+            ...currentObjectState,
+            views: "default",
+            settingState: {},
+            page,
+          });
+
+          await updateBaseObjectContainer(currentObjectState, updatedState);
+          break;
+        }
+        default: {
+          const resetState = resetting();
+          if (resetState.working) {
+            await replyInteraction.deferUpdate();
+
+            const targetsSoFar = new Set(resetState.targets);
+            if (targetsSoFar.has(cID)) targetsSoFar.delete(cID);
+            else targetsSoFar.add(cID);
+            ResetStateMachine.set(uID, { working: true, targets: targetsSoFar });
+
+            await safeEdit({
+              interaction: replyInteraction,
+              editOptions: {
+                components: [
+                  await constructBaseSettingsEmbed(ctl, methods, {
+                    mode: "reset",
+                    resetting: resetting().targets,
+                  }),
+                ],
+              },
+            });
+          } else if (ObjectStateMachine.has(uID)) {
+            console.debug("Using OSM uID for call to", replyInteraction.customId);
+            const currentObjectState = safelyGetObjectState();
+            const subCtl = MkControlObject(ctl.key, currentObjectState.setting, ctl.id);
+            const lbl = new ContainerBuilder();
+            let updatedState: ObjectState<K, S>;
+
+            if (cID.startsWith("+")) {
+              const heldSettings = (await methods.getSettingPlease(
+                ctl.key,
+                subCtl.subKey,
+              )) as Record<string, SettingSettableValue>[];
+              const guid = cID.replace("+", "");
+              const settingToLoad = heldSettings.find(v => v.$ == guid);
+              if (!settingToLoad)
+                throw new Error(
+                  `Attempted to load setting with GUID ${guid}, but such setting does not exist!`,
+                );
+
+              updatedState = OSMSet(uID, {
+                ...currentObjectState,
+                views: "itr_obj_child",
+                openSettingGuid: guid,
+                settingState: settingToLoad,
+              });
+            } else {
+              const settingState = await toggleHandler(replyInteraction, interaction, subCtl);
+              if (!settingState)
+                throw new Error(
+                  "settingState (return of toggleHandler) should NOT be undefined while collecting DEFAULT CASE and within an OBJECT view.",
+                );
+
+              const previousSettingValue = (await methods.getSettingPlease(
+                currentObjectState.key,
+                currentObjectState.setting,
+              )) as unknown as Record<string, SettingSettableValue>;
+
+              console.debug(settingState, "<<< set SETTING to this");
+
+              updatedState = OSMSet(uID, {
+                ...currentObjectState,
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                settingState: {
+                  ...previousSettingValue,
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  ...(settingState as any),
+                },
+              });
+
+              console.debug(updatedState, "@@@", cID);
+
+              if (!(
+                updatedState.views == "create_or_save" && updatedState.openSettingGuid == undefined
+              ))
+                await methods.setSettingPlease(
+                  updatedState.key,
+                  updatedState.setting,
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+                  updatedState.settingState as any,
+                );
+            }
+
+            await baseObjectViewPrefixGenerator(lbl, updatedState);
+            objectEntriesGenerator(subCtl, updatedState.settingState, lbl);
+            baseObjectViewSuffixGenerator(subCtl, lbl, updatedState, true);
+
+            await safeEdit({ interaction: replyInteraction, editOptions: { components: [lbl] } });
+          } else
+            await toggleHandler(
+              replyInteraction,
+              interaction,
+              ctl as unknown as ControlObject<K, S>,
+              methods,
+            );
+        }
       }
+    } catch (error) {
+      return await errorEmbed(true, {
+        interaction,
+        error,
+      });
     }
   });
 

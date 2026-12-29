@@ -515,6 +515,7 @@ async function runQuery(out: ParsedQueryOperand): Promise<string> {
   }
   if (out.action.key === "get-ent") {
     const guild = await safeGuild(client, out.gid);
+    if (!guild) throw new InterkoraError("what");
     const entity = await resolveEntity(out.action.specifier, undefined, guild);
     if (!entity)
       throw new InterkoraError("Tried to query effective permissions of non-existant ID.");
