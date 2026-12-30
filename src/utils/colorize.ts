@@ -1,4 +1,4 @@
-import { getColor, getSwatches } from "colorthief";
+import { getColor } from "colorthief";
 import type { RGBTuple, User } from "discord.js";
 
 /**
@@ -41,14 +41,17 @@ export async function colorize(options: {
   avatar?: string;
 }): Promise<RGBTuple | undefined> {
   const { user, avatar, hue } = options;
-
   if (!avatar) return genColor(hue);
 
   const buffer = Buffer.from(await (await fetch(avatar)).arrayBuffer());
   if (!buffer) return genColor(hue);
 
-  let color = (await getSwatches(buffer, { quality: 5 })).Vibrant?.color;
-  color ??= (await getColor(buffer, { quality: 5 })) ?? undefined;
+  const color =
+    (await getColor(buffer, {
+      quality: 5,
+      region: { x: 0.25, y: 0.25, width: 0.33, height: 0.5 },
+    })) ?? undefined;
+
   if (!color)
     if (user) {
       const accentColor = user.hexAccentColor;

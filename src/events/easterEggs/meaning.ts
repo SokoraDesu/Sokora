@@ -5,12 +5,12 @@ export async function run(message: Message): Promise<void> {
   const message_ = message.content.trim().toLowerCase();
   if (!/what(?:'s|’s| does)? .*sokora.*mean/.test(message_)) return;
 
-  const chances = Number((Math.random() * 10).toFixed(3));
+  const chances = Math.random() * 10;
   const normalReplies = [
-    "Sokora means ’everywhere’ in japanese.",
-    "’_Everywhere_’, it means ’everywhere’. It’s because we’re everywhere you need us; whether it is moderating channels or keeping the server fun.",
-    "We try to help on every server, on every matter, at every moment. Thus we named our bot ’Sokora’, which stands for ’everywhere’.",
-    "Well, Discord has a lot servers from different kinds, from gaming servers to coding servers to anime servers to political servers to whatever you can imagine. And we wanted _this_ to be everywhere, making everyone’s server better. So _this_ was named ’everywhere’ (in japanese, where **Sokora** is _everywhere_).",
+    "Sokora means “everywhere” in japanese.",
+    "“_Everywhere_”, it means “everywhere”. It’s because we’re everywhere you need us; whether it is moderating channels or keeping the server fun.",
+    "We try to help on every server, on every matter, at every moment. Thus we named our bot “Sokora”, which stands for “everywhere”.",
+    "Well, Discord has a lot servers from different kinds, from gaming servers to coding servers to anime servers to political servers to whatever you can imagine. And we wanted _this_ to be everywhere, making everyone’s server better. So _this_ was named “everywhere” (in japanese, where **Sokora** is _everywhere_).",
   ];
 
   const rareReplies = [
@@ -19,11 +19,11 @@ export async function run(message: Message): Promise<void> {
     "good question",
   ];
 
-  const ultraRareReply = "# ’SOKORA’ MEANS ’EVERYTHING’ IN JAPANESE!!!!!!1";
+  const ultraRareReply = "# “SOKORA” MEANS “EVERYWHERE” IN JAPANESE!!!!!!1";
   const reply =
-    chances < 0.3
+    chances < 1
       ? ultraRareReply
-      : randomize(chances >= 0.3 && chances < 3 ? rareReplies : normalReplies);
+      : randomize(chances >= 1 && chances < 3 ? rareReplies : normalReplies);
 
   await message.reply(reply);
 }

@@ -5,6 +5,7 @@
 // old SQLite schema derived from commit 98cd08d7bdcbae1359cdc07f77807c1ea1ecc052
 
 import { Database } from "bun:sqlite";
+import { values } from "database/index";
 import { settingsDefinition } from "database/settings";
 import type { SingleSettingDefinition } from "types";
 
@@ -22,9 +23,9 @@ function convertTimestamp(value: unknown, context: string): Date | null {
     const numeric =
       typeof value === "number"
         ? value
-        : (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))
+        : typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))
           ? Number(value)
-          : null);
+          : null;
 
     let parsed: Date;
     if (numeric === null) parsed = new Date(String(value));
@@ -72,26 +73,24 @@ export async function moveV03toV04(oldDbPath: string, newDb: Bun.SQL): Promise<v
 
   console.log("[migration] Target schema ensured");
 
-  type SqlRow = Record<string, unknown>;
-
   // back up the migrated rows from PgSQL to a .bak file, then clear the DB
   // helps with re-testing (in prod this should only run once)
-  const exportedTables: Record<string, SqlRow[]> = {};
-  for (const table of ["settings", "user_settings", "leveling", "moderation", "news", "starboard"])
-    exportedTables[table] = await newDb.unsafe(`SELECT * FROM ${table}`);
-
-  const pgBackupPath = `${oldDbPath}.pg.bak`;
-  await Bun.write(pgBackupPath, JSON.stringify(exportedTables, null, 2));
-
-  const backupStat = await Bun.file(pgBackupPath).exists();
-  if (!backupStat) throw new Error(`[migration] PgSQL backup not found at ${pgBackupPath}`);
-
-  console.log(
-    `[migration] PgSQL backup written to ${pgBackupPath} ` +
-      `(settings=${exportedTables.settings.length}, user_settings=${exportedTables.user_settings.length}, ` +
-      `leveling=${exportedTables.leveling.length}, moderation=${exportedTables.moderation.length}, ` +
-      `news=${exportedTables.news.length}, starboard=${exportedTables.starboard.length})`,
-  );
+  for (const table of [
+    "settings",
+    "user_settings",
+    "leveling",
+    "moderation",
+    "news",
+    "starboard",
+  ]) {
+    const out = values(await newDb`SELECT * FROM ${table};`);
+    if (out.length === 0) continue;
+    console.warn(
+      "[migration] why is a PgSQL table not empty and the migration running? risky overwrite",
+    );
+    const shouldContinue = confirm("[migration] continue anyway?");
+    if (!shouldContinue) throw new Error("[migration] aborted for safety");
+  }
 
   try {
     await newDb.begin(async tx => {
@@ -132,6 +131,7 @@ export async function moveV03toV04(oldDbPath: string, newDb: Bun.SQL): Promise<v
   }
 
   {
+    type SqlRow = Record<string, unknown>;
     using oldDb = new Database(oldDbPath, { readonly: true });
     console.log("[migration] runs? 2");
 

@@ -9,6 +9,7 @@ import {
 import { getSetting } from "database/settings";
 import type { SettingReturnType } from "types";
 import {
+  type Client,
   ContainerBuilder,
   type Guild,
   type GuildMember,
@@ -76,6 +77,40 @@ async function grantRewards(
     }
 }
 
+async function runEaster(
+  guild: Guild,
+  client: Client,
+  message: Awaited<ReturnType<typeof safeMessage>>,
+): Promise<void> {
+  const enabledEggs = await getSetting(guild.id, "easter", "enabled_eggs");
+  const allowedChannels = await getSetting(guild.id, "easter", "allowed_channels");
+  const chances = await getSetting(guild.id, "easter", "chances");
+
+  if (allowedChannels && !allowedChannels.includes(message.channel.id)) return;
+  if (!hasChannelPerms(message.channel, ["SendMessages", "ReadMessageHistory"])) {
+    await logEmbed({
+      guild,
+      title: "Sokora is missing permissions",
+      text: `Easter eggs are enabled in <#${message.channel.id}> but Sokora is missing the \`Send messages\` or \`Read message history\` permissions.\nPlease fix it or remove this channel from the easter egg’s allowed channels`,
+    });
+    return;
+  }
+  for (const easterEgg of easterEggs) {
+    if (enabledEggs.length > 0 && !enabledEggs.includes(easterEgg.name)) continue;
+    const chance = Math.random() * 10;
+    try {
+      if (typeof easterEgg.run == "function" && chance <= chances) await easterEgg.run(message);
+    } catch (error) {
+      return await errorEmbed(true, {
+        client,
+        error,
+        title: `Error running easter egg ${easterEgg.name}.`,
+        fileName: "messageCreate",
+      });
+    }
+  }
+}
+
 export default (async function run(_message) {
   const message = await safeMessage(_message, false);
   const author = message.author;
@@ -98,34 +133,7 @@ export default (async function run(_message) {
 
   const client = message.client;
   const clientMember = await safeMember(guild, client.user.id);
-  if (await getSetting(guild.id, "easter", "enabled")) {
-    const enabledEggs = await getSetting(guild.id, "easter", "enabled_eggs");
-    const allowedChannels = await getSetting(guild.id, "easter", "allowed_channels");
-    const chances = (await getSetting(guild.id, "easter", "chances")) / 100;
-
-    if (!allowedChannels || allowedChannels.includes(message.channel.id))
-      if (hasChannelPerms(message.channel, ["SendMessages", "ReadMessageHistory"]))
-        for (const easterEgg of easterEggs) {
-          if (enabledEggs && !enabledEggs.includes(easterEgg.name)) continue;
-          try {
-            if (typeof easterEgg.run == "function" && Math.random() <= chances)
-              await easterEgg.run(message);
-          } catch (error) {
-            return await errorEmbed(true, {
-              client,
-              error,
-              title: `Error running easter egg ${easterEgg.name}.`,
-              fileName: "messageCreate",
-            });
-          }
-        }
-      else
-        await logEmbed({
-          guild,
-          title: "Sokora is missing permissions",
-          text: `Easter eggs are enabled in <#${message.channel.id}> but Sokora is missing the \`Send messages\` or \`Read message history\` permissions.\nPlease fix it or remove this channel from the easter egg’s allowed channels`,
-        });
-  }
+  if (await getSetting(guild.id, "easter", "enabled")) await runEaster(guild, client, message);
 
   if (!(await getSetting(guild.id, "leveling", "enabled"))) return;
   const blockedChannels = await getSetting(guild.id, "leveling", "block_channels");

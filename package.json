@@ -18,10 +18,10 @@
   "dependencies": {
     "@subetedesu/honlvlimport": "npm:@jsr/subetedesu__honlvlimport@^2.0.0",
     "@top-gg/sdk": "^4.0.0",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "chartjs-node-canvas": "^5.0.0",
     "colorthief": "^3.5.0",
-    "discord.js": "^14.28.1",
+    "discord.js": "^14.29.0",
     "enhanced-ms": "^5.0.0",
     "git-diff": "^2.0.7",
     "mathjs": "^15.3.0",
@@ -31,13 +31,13 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/git-diff": "^2.0.7",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.76.0",
-    "bun-types": "^1.4.5",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "bun-types": "^1.5.0",
     "eslint": "^10.17.0",
     "eslint-plugin-tsdoc": "^0.5.4",
     "eslint-plugin-unicorn": "^81.0.2",
     "typescript": "6",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   }
 }

@@ -11,7 +11,7 @@ export const data = new SubcommandBuilder({
   description: "Clears messages.",
   arguments: {
     amount: {
-      type: "NUMBER",
+      type: "INTEGER",
       description: "The amount of messages that you want to clear (maximum is 100).",
       required: true,
     },
@@ -44,7 +44,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
   const channelOption = interaction.options.getChannel("channel");
   let targetChannel = await safeChannel(interaction.guild, interaction.channel.id);
   if (channelOption) targetChannel = await safeChannel(interaction.guild, channelOption.id);
-  const amount = interaction.options.getNumber("amount", true);
+  const amount = interaction.options.getInteger("amount", true);
 
   const targetUser = interaction.options.getUser("user") ?? undefined;
   if (!targetChannel.isTextBased() || targetChannel.isDMBased())

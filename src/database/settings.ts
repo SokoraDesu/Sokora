@@ -337,6 +337,18 @@ export const defWelcome = {
   },
 } satisfies SettingDefinitionRecord["settings"];
 
+// TODO: add minValue/maxValue for integer settings
+const easterEggRangePrecondition: SettingPrecondition<SqlType<"INTEGER">> = async (
+  _interaction,
+  newValue,
+  // eslint-disable-next-line @typescript-eslint/require-await
+): Promise<string | undefined> => {
+  if (newValue === undefined) return;
+
+  if (newValue > 0 && newValue <= 10) return;
+  return `Value **${newValue}** is out of range. Choose a number between 1 and 10.`;
+};
+
 export const defEaster = {
   enabled: {
     type: "BOOL",
@@ -362,6 +374,7 @@ export const defEaster = {
     desc: "From 1 to 10, how likely should it be for easter eggs to trigger. Both 0 and 10 enable them always.",
     val: 3,
     emoji: "⭕",
+    precondition: easterEggRangePrecondition,
   },
 } satisfies SettingDefinitionRecord["settings"];
 
@@ -601,11 +614,11 @@ export async function getSetting<K extends keyof TS, S extends SettingKeyFor<K>>
   if (Array.isArray(value)) {
     const result = value.map(valuelet => switchTypes(valuelet, set)) as SettingReturnType<K, S>;
     return set.iterable && set.type === "OBJECT"
-      ? (id
+      ? id
         ? ((result as { $: string }[]).find(
             resultling => resultling.$ == id,
           ) as ParameterReturnType<K, S, SettingReturnType<K, S>>)
-        : ((result as unknown[]).toSorted(set.sorting) as SettingReturnType<K, S>))
+        : ((result as unknown[]).toSorted(set.sorting) as SettingReturnType<K, S>)
       : result;
   }
 

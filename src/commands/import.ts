@@ -54,7 +54,10 @@ function safeStringify(object: unknown): string {
 
 async function collapse(error: unknown, interaction: ChatInputCommandInteraction): Promise<void> {
   await interaction.deleteReply();
-  return await errorEmbed(true, { interaction, error, fileName: "import" });
+
+  const isLeaderboardError = String(error).toLowerCase().includes("guild not found");
+
+  return await errorEmbed(!isLeaderboardError, { interaction, error, fileName: "import" });
 }
 
 async function containerHelper(
@@ -112,16 +115,20 @@ async function construct(
   modalInteraction?: ModalSubmitInteraction,
   action?: (typeof STAGE_2_IDS)[number],
   preloaded?: { levels: UserLevels[]; rewards: LevelRewards[] | null },
-): Promise<{ levels: UserLevels[]; rewards: LevelRewards[] | null }> {
+): Promise<{ levels: UserLevels[]; rewards: LevelRewards[] | null } | null> {
   let levels: UserLevels[];
   let rewards: LevelRewards[] | null;
   if (preloaded) ({ levels, rewards } = preloaded);
-  else {
-    const leveler = buildLeveler(guild.id, apiKey, target);
+  else
+    try {
+      const leveler = buildLeveler(guild.id, apiKey, target);
 
-    levels = await leveler.GetLeaderboard(Supported[botId]);
-    rewards = await leveler.GetRewards(Supported[botId] as unknown as SupportedAndRewarded);
-  }
+      levels = await leveler.GetLeaderboard(Supported[botId]);
+      rewards = await leveler.GetRewards(Supported[botId] as unknown as SupportedAndRewarded);
+    } catch (error) {
+      await collapse(error, interaction);
+      return null;
+    }
 
   const bots = {
     name: botId,

@@ -3,7 +3,7 @@
 
 # Sokora Changelog
 
-## 0.4.0 - Heijun - Work in progress
+## 0.4.0 - Heijun - 31/12/2026
 
 ### Added
 
@@ -16,7 +16,7 @@
 - Permission guards in more places (i.e. Sokora properly telling you it failed because of permissions instead of just not behaving the way it should).
 - Error reporting. Error embeds now have a Report button that triggers an in-app form to report bugs very easily. **Please** use it if anything breaks.
 
-> We’ve made an effort to restructure many of the bot’s internals, aiming at stability and bug fixes (so many than we couldn’t record all of them). Do note that Sokora now runs on a lot of new code that may bug in new ways when tested by users. Report to us anything that goes wrong, we’ll fix it all ASAP. Thank you!
+> We’ve made an effort to restructure many of the bot’s internals, aiming at stability and bug fixes (so many than we couldn’t record all of them). Do note that Sokora now runs on a lot of new code that may break in new ways when tested by users. Report to us anything that goes wrong, we’ll fix it all ASAP. Thank you!
 
 **Other additions**
 
@@ -61,10 +61,11 @@
 - Issues with rendering custom emojis (like arrows in some buttons).
 - “Humanized” settings not always being actually humanized.
 - Wrong pluralization of negative numbers (-1 car instead of -1 cars, e.g.).
-- RPS using wrong name when playing with a bot
+- RPS using wrong name when playing with a bot.
 - Removed duplicate (sometimes triplicate) database calls from starboard and news modules.
-- Temporary bans avobe 24 days would either not work or unban the user early.
+- Temporary bans above 24 days would either not work or unban the user early.
 - In some cases, permanent bans would be undone if a temporary ban existed prior.
+- /import now sends an error to us instead of showing that the bot "didn't respond in time".
 
 ## 0.3.3 - 07/07/2026
 

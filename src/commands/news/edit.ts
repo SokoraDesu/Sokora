@@ -7,6 +7,7 @@ import { assertInteraction } from "types";
 import { errorEmbed } from "embeds/errorEmbed";
 import { edit } from "features/news/edit";
 import { SubcommandBuilder } from "utils/builders";
+import { modalSubmit } from "utils/modalSubmit";
 
 export const data = new SubcommandBuilder({
   name: "edit",
@@ -24,56 +25,50 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
 
   const member = await safeMember(interaction.guild, interaction.user.id);
 
-  if (member.permissions.has("ManageGuild"))
+  if (!member.permissions.has("ManageGuild"))
     return await errorEmbed(false, {
       title: "You can’t execute this command.",
       reason: "You need the **Manage Server** permission.",
     });
 
-  const id = interaction.options.getNumber("id", true);
+  const id = interaction.options.getInteger("id", true);
   const guild = interaction.guild;
   const previousPost = await getNews(guild.id, id);
   if (!previousPost)
     return await errorEmbed(false, { title: "The specified news post doesn’t exist." });
 
-  try {
-    await interaction.showModal(await newsModal(previousPost));
-  } catch (error) {
-    return await errorEmbed(true, { interaction, error, fileName: "edit" });
-  }
+  const modalInteraction = await modalSubmit(interaction, await newsModal(previousPost, guild));
 
-  interaction.client.once("interactionCreate", async modalInteraction => {
-    if (
-      !modalInteraction.isModalSubmit() ||
-      !interaction.channel.isTextBased() ||
-      interaction.channel.isVoiceBased() ||
-      interaction.channel.isDMBased() ||
-      interaction.channel.isThread()
-    )
-      return;
+  if (
+    !modalInteraction ||
+    !interaction.channel.isTextBased() ||
+    interaction.channel.isVoiceBased() ||
+    interaction.channel.isDMBased() ||
+    interaction.channel.isThread()
+  )
+    return;
 
-    const rawTitle = modalInteraction.fields.getTextInputValue("title");
-    const rawBody = modalInteraction.fields.getTextInputValue("body");
+  const rawTitle = modalInteraction.fields.getTextInputValue("title");
+  const rawBody = modalInteraction.fields.getTextInputValue("body");
 
-    const result = await edit({
-      userMember: member,
-      rawBody,
-      rawTitle,
-      previousPost,
-      guild,
-      id,
-      fallbackChannel: interaction.channel,
-    });
+  const result = await edit({
+    userMember: member,
+    rawBody,
+    rawTitle,
+    previousPost,
+    guild,
+    id,
+    fallbackChannel: interaction.channel,
+  });
 
-    if (!result.success) return await errorEmbed(false, { interaction, ...result.out });
+  if (!result.success) return await errorEmbed(false, { interaction, ...result.out });
 
-    const editedContainer = new ContainerBuilder()
-      .addTextDisplayComponents(new TextDisplayBuilder().setContent("## News post edited."))
-      .setAccentColor(await colorize({ hue: Sokolors.Green }));
+  const editedContainer = new ContainerBuilder()
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("## News post edited."))
+    .setAccentColor(await colorize({ hue: Sokolors.Green }));
 
-    await modalInteraction.reply({
-      components: [editedContainer],
-      flags: ["Ephemeral", "IsComponentsV2"],
-    });
+  await modalInteraction.reply({
+    components: [editedContainer],
+    flags: ["Ephemeral", "IsComponentsV2"],
   });
 }

@@ -8,7 +8,6 @@ export const data = new SubcommandBuilder({
 });
 
 export async function run(interaction: ChatInputCommandInteraction): Promise<void> {
-  const user = interaction.user;
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent("## Coin flip"),
@@ -16,7 +15,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
         `The coin landed on **${Math.random() >= 0.5 ? "tails" : "heads"}**!`,
       ),
     )
-    .setAccentColor(await colorize({ user, avatar: user.displayAvatarURL(), hue: Sokolors.Green }));
+    .setAccentColor(await colorize({ hue: Sokolors.Blue }));
 
   await interaction.reply({ components: [container], flags: "IsComponentsV2" });
 }

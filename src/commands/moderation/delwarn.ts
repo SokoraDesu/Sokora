@@ -15,7 +15,7 @@ export const data = new SubcommandBuilder({
       description: "The user that you want to free from the warning.",
       required: true,
     },
-    id: { type: "NUMBER", description: "The id of the warn.", required: true },
+    id: { type: "INTEGER", description: "The id of the warn.", required: true },
     reason: { type: "TEXT", description: "The reason for removing the warning.", required: false },
     silent: {
       type: "BOOL",
@@ -30,7 +30,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
   assertInteraction(interaction);
 
   const target = interaction.options.getUser("user", true);
-  const warnId = interaction.options.getNumber("id", true);
+  const warnId = interaction.options.getInteger("id", true);
   const reason = interaction.options.getString("reason");
 
   const result = await delwarn({

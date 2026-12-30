@@ -5,6 +5,14 @@ import type {
   ModalSubmitInteraction,
   ChatInputCommandInteraction,
   Message,
+  InteractionCollector,
+  CacheType,
+  ChannelSelectMenuInteraction,
+  MentionableSelectMenuInteraction,
+  MenuActionItemInteraction,
+  RoleSelectMenuInteraction,
+  StringSelectMenuInteraction,
+  UserSelectMenuInteraction,
 } from "discord.js";
 import { COLLECTOR_DURATION } from "./constants";
 
@@ -26,6 +34,16 @@ export function collect<
     interaction: I2,
     halt: (reason?: string) => void,
     resetTime: () => void,
+    // TODO: temporary type fix
+    collector: InteractionCollector<
+      | StringSelectMenuInteraction
+      | UserSelectMenuInteraction
+      | RoleSelectMenuInteraction
+      | MentionableSelectMenuInteraction
+      | ChannelSelectMenuInteraction
+      | ButtonInteraction
+      | MenuActionItemInteraction
+    >,
   ) => Promise<void>,
   onEnd?: (_: unknown, reason: string) => Promise<void>,
   duration: number = COLLECTOR_DURATION,
@@ -40,6 +58,7 @@ export function collect<
       () => {
         collector.resetTimer({ time: duration });
       },
+      collector,
     );
   });
   collector.on("end", async (_, reason) => {

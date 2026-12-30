@@ -48,7 +48,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
 
   const usersPerPage = 10;
   const pages = Math.ceil(leaderboardData.length / usersPerPage);
-  let page = Math.max(0, Math.min(interaction.options.getNumber("page") ?? 0, pages) - 1);
+  let page = Math.max(0, Math.min(interaction.options.getInteger("page") ?? 0, pages) - 1);
 
   const generateContainer = async (isDisabled: boolean): Promise<ContainerBuilder> => {
     const start = page * usersPerPage;

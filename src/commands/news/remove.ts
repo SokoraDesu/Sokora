@@ -22,13 +22,13 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
 
   const member = await safeMember(interaction.guild, interaction.user.id);
 
-  if (member.permissions.has("ManageGuild"))
+  if (!member.permissions.has("ManageGuild"))
     return await errorEmbed(false, {
       title: "You can’t execute this command.",
       reason: "You need the **Manage Server** permission.",
     });
 
-  const id = interaction.options.getNumber("id", true);
+  const id = interaction.options.getInteger("id", true);
 
   if (
     // IDEA: maybe move to assertInteraction

@@ -48,7 +48,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
         "By some magical miracle, all the servers using Sokora turned off their visibility. Use /settings serverboard `shown: True` to make your server publicly visible.",
     });
 
-  let page = Math.max(0, Math.min(interaction.options.getNumber("page") ?? 0, pages) - 1);
+  let page = Math.max(0, Math.min(interaction.options.getInteger("page") ?? 0, pages) - 1);
   async function getContainer(shouldDisableButtons?: boolean): Promise<ContainerBuilder> {
     return await serverEmbed({
       guild: guildList[page].guild,
