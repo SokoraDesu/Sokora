@@ -155,9 +155,9 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
             hue:
               winner == 0
                 ? Sokolors.Blue
-                : winner == 2 && opponent.bot
+                : (winner == 2 && opponent.bot
                   ? Sokolors.Red
-                  : Sokolors.Green,
+                  : Sokolors.Green),
           }),
         );
 

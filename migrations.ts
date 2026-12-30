@@ -23,9 +23,9 @@ function convertTimestamp(value: unknown, context: string): Date | null {
     const numeric =
       typeof value === "number"
         ? value
-        : typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))
+        : (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))
           ? Number(value)
-          : null;
+          : null);
 
     let parsed: Date;
     if (numeric === null) parsed = new Date(String(value));
