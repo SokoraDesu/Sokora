@@ -60,8 +60,6 @@ function showErrors(
   container: ContainerBuilder,
   error: Error,
   fileName?: string,
-  extras?: Options["extras"],
-  interaction?: ErrorableInteraction,
 ): ContainerBuilder {
   return container
     .addSeparatorComponents(new SeparatorBuilder())
@@ -83,22 +81,7 @@ function showErrors(
         ].join("\n"),
       ),
     )
-    .addSeparatorComponents(new SeparatorBuilder().setDivider(false))
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(
-        [
-          "**🛡️ • Pinpoint this issue**",
-          interaction
-            ? `**User is** <@${interaction.user.id}> (${interaction.user.id})\n**Guild is** ${interaction.guild?.name} (${interaction.guild?.id})\nError sent on **${mention(interaction.createdTimestamp, "DETAILED_TIMESTAMP")}**`
-            : (extras && Object.keys(extras).length > 0
-              ? Object.entries(extras)
-                  .map(([extra, value]) => (value ? `\`${extra}\`: ${value}` : null))
-                  .filter(extra => extra != null)
-                  .join("\n")
-              : "So, funnily enough, this errorEmbed relies on `client`, not `interaction`, so I cannot tell you who caused this. Good luck."),
-        ].join("\n"),
-      ),
-    );
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(false));
 }
 
 async function dispatchInternally(
@@ -123,27 +106,30 @@ async function dispatchInternally(
  *
  * @returns A fixed-length array with the Container 1st and the attachments 2nd.
  */
-async function buildErrorEmbed(options: Options): Promise<[ContainerBuilder, AttachmentBuilder[]]> {
+async function buildErrorEmbed(
+  isException: boolean,
+  options: Options,
+): Promise<[ContainerBuilder, AttachmentBuilder[]]> {
   const {
     title = "Something went wrong!",
-    reason = "The bot has experienced an internal error.\n**Pretty please join the support server if you wish to report the issue! https://discord.gg/c6C25P4BuY**",
+    reason = isException
+      ? "The bot has experienced an internal error.\n**Pretty please join the support server if you wish to report the issue! https://discord.gg/c6C25P4BuY**"
+      : null,
     fileName,
-    extras,
   } = options;
 
   const error = errorType(options.error);
 
   const container = new ContainerBuilder()
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(`## ${title}`),
-      new TextDisplayBuilder().setContent(reason),
-    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`## ${title}`))
     .setAccentColor(await colorize({ hue: Sokolors.Red }));
+
+  if (reason) container.addTextDisplayComponents(new TextDisplayBuilder().setContent(reason));
 
   const files: AttachmentBuilder[] = [];
 
   if (options.error) {
-    showErrors(container, error, fileName, extras);
+    showErrors(container, error, fileName);
 
     if (error.stack && error.stack.length >= 2048) {
       files.push(new AttachmentBuilder(Buffer.from(error.stack, "utf8"), { name: "error.txt" }));
@@ -155,10 +141,11 @@ async function buildErrorEmbed(options: Options): Promise<[ContainerBuilder, Att
 }
 
 async function buildInteractiveErrorEmbed(
+  isException: boolean,
   options: Options,
   inherit?: [ContainerBuilder, AttachmentBuilder[]],
 ): Promise<[ContainerBuilder, AttachmentBuilder[]]> {
-  const [container, files] = inherit ?? (await buildErrorEmbed(options));
+  const [container, files] = inherit ?? (await buildErrorEmbed(isException, options));
 
   container
     .addTextDisplayComponents(
@@ -198,10 +185,27 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
       error,
     );
 
-  const [container, files] = await buildErrorEmbed(options);
+  const [container, files] = await buildErrorEmbed(isException, options);
   const internalPayload: MessageCreateOptions = {
     flags: "IsComponentsV2",
-    components: [container],
+    components: [
+      // torturing DJS since 2022, at least
+      new ContainerBuilder(container.toJSON()).addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          [
+            "**🛡️ • Pinpoint this issue**",
+            interaction
+              ? `**User is** <@${interaction.user.id}> (${interaction.user.id})\n**Guild is** ${interaction.guild?.name} (${interaction.guild?.id})\nError sent on **${mention(interaction.createdTimestamp, "DETAILED_TIMESTAMP")}**`
+              : (options.extras && Object.keys(options.extras).length > 0
+                ? Object.entries(options.extras)
+                    .map(([extra, value]) => (value ? `\`${extra}\`: ${value}` : null))
+                    .filter(extra => extra != null)
+                    .join("\n")
+                : "So, funnily enough, this errorEmbed relies on `client`, not `interaction`, so I cannot tell you who caused this. Good luck."),
+          ].join("\n"),
+        ),
+      ),
+    ],
     files,
   };
 
@@ -210,10 +214,11 @@ export async function errorEmbed(isException: boolean, options: Options): Promis
 
     if (!interaction) return;
 
-    const [forwardedContainer, forwardedFiles] = await buildInteractiveErrorEmbed(options, [
-      container,
-      files,
-    ]);
+    const [forwardedContainer, forwardedFiles] = await buildInteractiveErrorEmbed(
+      isException,
+      options,
+      [container, files],
+    );
 
     const reply = await safeReply({
       interaction,

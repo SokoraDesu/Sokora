@@ -7,7 +7,9 @@ import {
 } from "database/moderation";
 import type { TypeOfDefinition } from "types";
 import {
+  type AnySelectMenuInteraction,
   ContainerBuilder,
+  type InteractionCollector,
   TextDisplayBuilder,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
@@ -18,7 +20,7 @@ import { errorEmbed } from "embeds/errorEmbed";
 import ms from "enhanced-ms";
 import { capitalize } from "utils/capitalize";
 import { colorize, Sokolors } from "utils/colorize";
-import { COLLECTOR_DURATION, MOD_ACTIONS, MOD_ACTIONS_COMMAND_FILTER } from "utils/constants";
+import { MOD_ACTIONS, MOD_ACTIONS_COMMAND_FILTER } from "utils/constants";
 import { mention } from "utils/mention";
 import { handlePages, pagedButtons } from "utils/pagination";
 import { pluralOrNot } from "utils/pluralOrNot";
@@ -26,6 +28,7 @@ import { randomize } from "utils/randomize";
 import { safeChannel, safeEdit, safeMember, safeUser } from "utils/safeThings";
 import { isButtonErrory } from "utils/buttonCheck";
 import { SubcommandBuilder } from "utils/builders";
+import { collect } from "utils/collector";
 
 // IDEA(v0.4)(@ZakaHaceCosas): figure out how to MVC this
 // since cases are DB i think i won't make a case feature, but instead move all the filtering done here to cases model
@@ -143,7 +146,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
   const guildID = guild.id;
   const user = interaction.options.getUser("user");
   const modType = interaction.options.getString("type") as ModType;
-  const actionID = interaction.options.getNumber("id");
+  const actionID = interaction.options.getInteger("id");
   let cases;
 
   if (actionID) cases = await getCase(guildID, actionID);
@@ -151,7 +154,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
   else cases = await listGuildCases(guildID, modType);
 
   const pages = Math.ceil(cases.length / 5);
-  let page = Math.max(0, Math.min(interaction.options.getNumber("page") ?? 0, pages) - 1);
+  let page = Math.max(0, Math.min(interaction.options.getInteger("page") ?? 0, pages) - 1);
   const reply = await interaction.reply({
     components: [
       await generateContainer({
@@ -169,51 +172,58 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
   });
 
   if (pages <= 1) return;
-  const collector = reply.createMessageComponentCollector({ time: COLLECTOR_DURATION });
-  collector.on("collect", async (buttonInteraction: ButtonInteraction) => {
-    if (await isButtonErrory({ i: buttonInteraction, interaction, reply })) return;
-    collector.resetTimer({ time: COLLECTOR_DURATION });
-    if (buttonInteraction.customId == "please") return;
+  collect(
+    interaction,
+    reply,
+    async (buttonInteraction: ButtonInteraction, _halt, resetTime, collector) => {
+      if (await isButtonErrory({ i: buttonInteraction, interaction, reply })) return;
+      resetTime();
+      if (buttonInteraction.customId == "please") return;
 
-    page = await handlePages({ i: buttonInteraction, page, pages, collector });
-    await safeEdit({
-      interaction: buttonInteraction,
-      editOptions: {
-        components: [
-          await generateContainer({
-            client,
-            cases,
-            page,
-            guildID,
-            type: modType,
-            user,
-            id: actionID,
-            disabled: false,
-          }),
-        ],
-      },
-    });
-  });
-
-  collector.on("end", async () => {
-    try {
-      await interaction.editReply({
-        components: [
-          await generateContainer({
-            client,
-            cases,
-            page,
-            guildID,
-            type: modType,
-            user,
-            id: actionID,
-            disabled: true,
-          }),
-        ],
+      page = await handlePages({
+        i: buttonInteraction,
+        page,
+        pages,
+        collector: collector as InteractionCollector<ButtonInteraction | AnySelectMenuInteraction>,
       });
-    } catch (error) {
-      if (Error.isError(error) && error.message.toLowerCase().includes("unknown message")) return;
-      throw error;
-    }
-  });
+      await safeEdit({
+        interaction: buttonInteraction,
+        editOptions: {
+          components: [
+            await generateContainer({
+              client,
+              cases,
+              page,
+              guildID,
+              type: modType,
+              user,
+              id: actionID,
+              disabled: false,
+            }),
+          ],
+        },
+      });
+    },
+    async () => {
+      try {
+        await interaction.editReply({
+          components: [
+            await generateContainer({
+              client,
+              cases,
+              page,
+              guildID,
+              type: modType,
+              user,
+              id: actionID,
+              disabled: true,
+            }),
+          ],
+        });
+      } catch (error) {
+        if (Error.isError(error) && error.message.toLowerCase().includes("unknown message")) return;
+        throw error;
+      }
+    },
+  );
 }

@@ -64,11 +64,11 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
       reason: "Admins can post news with the **/news post** command.",
     });
 
-  let page = Math.max(0, Math.min(interaction.options.getNumber("page") ?? 0, pages) - 1);
+  let page = Math.max(0, Math.min(interaction.options.getInteger("page") ?? 0, pages) - 1);
 
   const reply = await interaction.reply({
     components: [await getContainer(guild, news[page], pages, page, false)],
-    flags: "IsComponentsV2",
+    flags: ["IsComponentsV2", "Ephemeral"],
   });
 
   if (pages <= 1) return;

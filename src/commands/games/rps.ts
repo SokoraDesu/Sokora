@@ -14,6 +14,7 @@ import { collect } from "utils/collector";
 import { colorize, Sokolors } from "utils/colorize";
 import { randomize } from "utils/randomize";
 import { SubcommandBuilder } from "utils/builders";
+import { mention } from "utils/mention";
 
 type RPSChoice = "rock" | "paper" | "scissors";
 const rpsChoices: RPSChoice[] = ["rock", "paper", "scissors"];
@@ -63,7 +64,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
       new TextDisplayBuilder().setContent(
         opponent.bot
           ? "**Choose your weapon!**"
-          : `**${player.displayName}** has challenged **${opponent.displayName}** to a game!\n**Both players, make your choice!**`,
+          : `**${mention(player.id, "USER")}** has challenged **${mention(opponent.id, "USER")}** to a game!\n**Both players, make your choice!**`,
       ),
     )
     .addActionRowComponents(
@@ -94,7 +95,7 @@ export async function run(interaction: ChatInputCommandInteraction): Promise<voi
       if (buttonInteraction.user.id != opponent.id && buttonInteraction.user.id != player.id)
         return await errorEmbed(false, {
           interaction: buttonInteraction,
-          title: "You aren’t participating.",
+          title: "You are not participating.",
         });
 
       playerChoices.set(buttonInteraction.user.id, cID.split("_", 2)[1] as RPSChoice);

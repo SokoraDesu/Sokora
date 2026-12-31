@@ -379,7 +379,8 @@ export type TypeOfDefinition<T extends TableDefinition> = {
 
 export type SettingPrecondition<T extends SettingSettableValue> = (
   interaction: Interaction,
-  newValue: T, // Do we keep this arg ? used for example for boolean buttons to only trigger the precondition message when it's toggled on
+  // Do we keep this arg ? used for example for boolean buttons to only trigger the precondition message when it's toggled on
+  newValue: T | undefined,
 ) => Promise<string | undefined>;
 
 interface SettingBase {
@@ -459,12 +460,19 @@ export type SingleSettingDefinition =
   | SelectSetting
   | SingleObjectSetting
   | IterableObjectSetting
-  | PrimitiveSetting<"TEXT" | "mTEXT" | "INTEGER" | "mINTEGER">
+  | PrimitiveSetting<"TEXT">
+  | PrimitiveSetting<"mTEXT">
+  | PrimitiveSetting<"INTEGER">
+  | PrimitiveSetting<"mINTEGER">
   | PrimitiveSetting<"BOOL">
-  | PrimitiveSetting<"TIMESTAMP" | "mTIMESTAMP">
-  | PrimitiveSetting<"CHANNEL" | "mCHANNEL">
-  | PrimitiveSetting<"USER" | "mUSER">
-  | PrimitiveSetting<"ROLE" | "mROLE">;
+  | PrimitiveSetting<"TIMESTAMP">
+  | PrimitiveSetting<"mTIMESTAMP">
+  | PrimitiveSetting<"CHANNEL">
+  | PrimitiveSetting<"mCHANNEL">
+  | PrimitiveSetting<"USER">
+  | PrimitiveSetting<"mUSER">
+  | PrimitiveSetting<"ROLE">
+  | PrimitiveSetting<"mROLE">;
 
 export interface SettingDefinitionRecord {
   description: string;
@@ -590,9 +598,7 @@ export function isSettingValueValid<K extends keyof TS, S extends SettingKeyFor<
     }
     case "INTEGER":
     case "mINTEGER": {
-      return (
-        typeof value === "number" || (typeof value === "string" && !Number.isNaN(Number(value)))
-      );
+      return typeof value === "number" && !Number.isNaN(value);
     }
     case "mUSER":
     case "USER":

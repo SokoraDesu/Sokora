@@ -52,7 +52,7 @@ export async function newsEmbed(
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        `**Posted by ${author_id}${rolesToSend.length === 0 ? "" : ` for ${dekominator(rolesToSend, true)}`}**`,
+        `**Posted by ${mention(author_id, "USER")}${rolesToSend.length === 0 ? "" : ` for ${dekominator(rolesToSend, true)}`}**`,
       ),
       new TextDisplayBuilder().setContent(`## ${title}`),
       new TextDisplayBuilder().setContent(body),

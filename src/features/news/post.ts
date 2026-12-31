@@ -20,7 +20,7 @@ interface P {
   rawTitle: string;
   rawBody: string;
   media: ReadonlyCollection<string, Attachment> | null;
-  category: string;
+  category: string | null;
   fallbackChannel: TextChannel | NewsChannel;
 }
 
@@ -59,7 +59,9 @@ async function method(
       : undefined,
     id: ((await getLatestNews(guild.id))[0]?.id ?? 0) + 1,
     category_id:
-      (await getSetting(guild.id, "news", "categories")).length > 0 ? category : undefined,
+      category && (await getSetting(guild.id, "news", "categories")).length > 0
+        ? category
+        : undefined,
   });
 
   return ok({ ok: true });
