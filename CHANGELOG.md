@@ -3,7 +3,7 @@
 
 # Sokora Changelog
 
-## 0.4.0 - Heijun - 31/12/2026
+## 0.4.0 - Heijun - Unreleased
 
 ### Added
 
