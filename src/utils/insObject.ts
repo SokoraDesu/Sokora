@@ -11,5 +11,6 @@ export async function insertObject<T extends TableDefinition>(
   for (const [key, value] of Object.entries(payload))
     newObject[key] = value instanceof Temporal.Instant ? value.toString() : value;
 
-  return await tx`INSERT INTO ${tx(table)} ${tx(newObject)}`;
+  console.log(newObject);
+  return await tx`INSERT INTO ${tx(table)} ${tx(newObject)};`;
 }

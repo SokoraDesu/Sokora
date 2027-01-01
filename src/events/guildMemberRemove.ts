@@ -33,10 +33,10 @@ export default (async function run(member) {
           new TextDisplayBuilder().setContent(
             await replaceVariables(await getSetting(guildID, "welcome", "leave_text"), guild, user),
           ),
-          new TextDisplayBuilder().setContent(`-# User ID: ${user.id}`),
         )
         .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar)),
     )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# User ID: ${user.id}`))
     .setAccentColor(await colorize({ user, avatar, hue: Sokolors.Yellow }));
 
   if (

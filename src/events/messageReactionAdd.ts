@@ -1,5 +1,5 @@
 import { getSetting, setSetting } from "database/settings";
-import { getStarred, setStarred } from "database/starboard";
+import { getStarred, setStarred, updateStarCount } from "database/starboard";
 import {
   ContainerBuilder,
   MediaGalleryBuilder,
@@ -19,6 +19,7 @@ export default (async function run(reaction, user) {
   const client = user.client;
   const guild = reaction.message.guild;
   if (!guild || !(await getSetting(guild.id, "starboard", "enabled"))) return;
+
   const channelID = reaction.message.channelId;
   const errorExtras = {
     guild_id: guild.id,
@@ -76,6 +77,7 @@ export default (async function run(reaction, user) {
   const message = reaction.message as Message;
   const { author, content, createdAt, url, id, attachments } = message;
 
+  if (author.id == user.id) return;
   if (!content && attachments.size === 0) return;
 
   // TODO: emoji setting for hot potato (when added)
@@ -113,11 +115,12 @@ export default (async function run(reaction, user) {
   if (reaction.users.valueOf().has(message.author.id)) starCount--;
   if (starCount < threshold) return;
 
+  console.log(message.id);
   const existingStarred = await getStarred(guild.id, message.id);
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       new TextDisplayBuilder().setContent(
-        `## ${author.displayName}  •  [${starCount}](${url}) ${starEmoji}`,
+        `## [${author.displayName}  •  ${starCount}](${url}) ${starEmoji}`,
       ),
       new TextDisplayBuilder().setContent(content),
     )
@@ -126,7 +129,10 @@ export default (async function run(reaction, user) {
   const reference = message.reference ? await message.fetchReference() : null;
   const containers = [];
   const attachment = attachments.first();
-  if (attachment?.contentType?.startsWith("image/"))
+  if (
+    attachment?.contentType?.startsWith("image/") ||
+    attachment?.contentType?.startsWith("video/")
+  )
     container.addMediaGalleryComponents(
       new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(attachment.url)),
     );
@@ -155,12 +161,12 @@ export default (async function run(reaction, user) {
     if (!existingStarred) {
       await setStarred({
         guild_id: guild.id,
-        star_message_id: id,
-        channel_id: message.channel.id,
-        author_id: author.id,
-        message_id: (
+        star_message_id: (
           await starboardChannel.send({ components: containers, flags: "IsComponentsV2" })
         ).id,
+        channel_id: message.channel.id,
+        author_id: author.id,
+        message_id: id,
         stars: starCount,
         timestamp: Temporal.Instant.fromEpochMilliseconds(message.createdTimestamp),
       });
@@ -170,15 +176,7 @@ export default (async function run(reaction, user) {
     const starMessage = await starboardChannel.messages.fetch(existingStarred.star_message_id);
     if (starMessage.partial) await starMessage.fetch();
     await starMessage.edit({ components: containers, flags: "IsComponentsV2" });
-    await setStarred({
-      guild_id: guild.id,
-      star_message_id: id,
-      channel_id: existingStarred.channel_id,
-      author_id: author.id,
-      message_id: existingStarred.message_id,
-      stars: starCount,
-      timestamp: Temporal.Instant.fromEpochMilliseconds(message.createdTimestamp),
-    });
+    await updateStarCount(guild.id, message.id, starCount);
   } catch (error) {
     return await errorEmbed(true, {
       client,

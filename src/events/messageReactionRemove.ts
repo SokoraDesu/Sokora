@@ -1,5 +1,5 @@
 import { getSetting, setSetting } from "database/settings";
-import { deleteStarred, getStarred, setStarred } from "database/starboard";
+import { deleteStarred, getStarred, updateStarCount } from "database/starboard";
 import {
   ContainerBuilder,
   MediaGalleryBuilder,
@@ -78,6 +78,7 @@ export default (async function run(reaction, user) {
   const message = reaction.message as Message;
   const { author, content, createdAt, url, id, attachments } = message;
 
+  if (author.id == user.id) return;
   if (!content && attachments.size === 0) return;
 
   const starEmoji = await getSetting(guild.id, "starboard", "emoji");
@@ -123,7 +124,10 @@ export default (async function run(reaction, user) {
   const reference = message.reference ? await message.fetchReference() : null;
   const containers = [];
   const attachment = attachments.first();
-  if (attachment?.contentType?.startsWith("image/"))
+  if (
+    attachment?.contentType?.startsWith("image/") ||
+    attachment?.contentType?.startsWith("video/")
+  )
     container.addMediaGalleryComponents(
       new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(attachment.url)),
     );
@@ -158,15 +162,7 @@ export default (async function run(reaction, user) {
     }
 
     await starMessage.edit({ components: containers, flags: "IsComponentsV2" });
-    await setStarred({
-      guild_id: guild.id,
-      star_message_id: id,
-      channel_id: existingStarred.channel_id,
-      author_id: author.id,
-      message_id: existingStarred.message_id,
-      stars: starCount,
-      timestamp: Temporal.Instant.fromEpochMilliseconds(message.createdTimestamp),
-    });
+    await updateStarCount(guild.id, message.id, starCount);
   } catch (error) {
     await errorEmbed(true, {
       client,

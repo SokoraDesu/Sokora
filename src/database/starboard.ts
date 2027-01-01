@@ -28,14 +28,20 @@ export async function getStarred(
   const res = values<TypeOfDefinition<Def>>(
     await db`SELECT * FROM starboard WHERE "guild_id" = ${guildID} AND "message_id" = ${messageID};`,
   );
+  console.debug(res);
   return res.length === 0 ? null : res[0];
 }
 
 export async function setStarred(payload: TypeOfDefinition<Def>): Promise<void> {
-  await db.begin(async tx => {
-    await tx`DELETE FROM starboard WHERE "guild_id" = ${payload.guild_id} AND "message_id" = ${payload.message_id};`;
-    await insertObject<Def>("starboard", payload, tx);
-  });
+  await insertObject<Def>("starboard", payload);
+}
+
+export async function updateStarCount(
+  guildId: string,
+  messageId: string,
+  updatedCount: number,
+): Promise<void> {
+  await db`UPDATE starboard SET stars = ${updatedCount} WHERE guild_id = ${guildId} AND message_id = ${messageId}`;
 }
 
 export async function deleteStarred(guildID: string, messageID: string): Promise<void> {

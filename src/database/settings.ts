@@ -23,6 +23,7 @@ import type {
   TableDefinition,
   TypeOfDefinition,
 } from "types";
+import { isEmoji } from "utils/isEmoji";
 
 type Def = Satisfies<
   TableDefinition,
@@ -49,6 +50,13 @@ const invitePrecondition: SettingPrecondition<SqlType<"BOOL" | "CHANNEL">> = asy
     )
   )
     return `The **Create Invite** and the **Manage Server** permissions are required for this setting to work.`;
+};
+
+const emojiPrecondition: SettingPrecondition<SqlType<"TEXT">> = async (
+  _interaction,
+  newValue,
+): Promise<string | undefined> => {
+  if (!isEmoji(newValue)) return "Value is not an emoji.";
 };
 
 export const defLeveling = {
@@ -130,6 +138,7 @@ export const defLeveling = {
       },
     },
   },
+  /*
   multipliers: {
     type: "OBJECT",
     desc: "Set multipliers to roles and channels.",
@@ -168,6 +177,7 @@ export const defLeveling = {
       },
     },
   },
+  */
 } satisfies SettingDefinitionRecord["settings"];
 
 export const defModeration = {
@@ -263,6 +273,7 @@ export const defStarboard = {
     desc: "Emoji used for starring messages.",
     val: "⭐",
     emoji: "⭐",
+    precondition: emojiPrecondition,
   },
   threshold: {
     type: "INTEGER",

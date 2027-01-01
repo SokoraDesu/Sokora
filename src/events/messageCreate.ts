@@ -6,7 +6,7 @@ import {
   removeLevelRewards,
   setUserXp,
 } from "database/leveling";
-import { getSetting } from "database/settings";
+import { getSetting, setSetting } from "database/settings";
 import type { SettingReturnType } from "types";
 import {
   type Client,
@@ -91,8 +91,15 @@ async function runEaster(
     await logEmbed({
       guild,
       title: "Sokora is missing permissions",
-      text: `Easter eggs are enabled in <#${message.channel.id}> but Sokora is missing the \`Send messages\` or \`Read message history\` permissions.\nPlease fix it or remove this channel from the easter egg’s allowed channels`,
+      text: `Easter eggs are enabled in <#${message.channel.id}> but Sokora is missing the \`Send messages\` or \`Read message history\` permissions.\nThis channel has been removed from the easter egg’s allowed channels.`,
     });
+
+    await setSetting(
+      guild.id,
+      "easter",
+      "allowed_channels",
+      allowedChannels.filter(channel => channel != message.channel.id),
+    );
     return;
   }
   for (const easterEgg of easterEggs) {

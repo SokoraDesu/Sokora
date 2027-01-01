@@ -6,6 +6,7 @@ import {
   SeparatorBuilder,
   TextDisplayBuilder,
   ThumbnailBuilder,
+  ThumbnailSize,
 } from "discord.js";
 import { pagedButtons } from "utils/pagination";
 import { colorize, Sokolors } from "utils/colorize";

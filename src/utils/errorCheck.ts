@@ -45,7 +45,6 @@ export async function errorCheck(
   const client = await safeMember(guild, guild.client.user.id);
 
   const desiredPermissions = new PermissionsBitField(desiredPermissionArray);
-  if (allErrors) desiredPermissions.add("ModerateMembers");
   const clientLacks = lacksPerm(client.permissions, desiredPermissions);
 
   if (botError && clientLacks.length > 0)
@@ -91,27 +90,27 @@ export async function errorCheck(
       });
   }
 
-  if (!allErrors || !target || !action) return;
+  if (!action) return;
+  const targetMember = await safeMember(guild, target.id);
 
-  if (outsideError && !target)
+  if (outsideError && !targetMember)
     // target SHOULD exist in server
     return r({
       code: ModErrorCode.TargetOutside,
     });
 
-  if (!target) return;
+  if (!allErrors || !target) return;
 
   if (target.id == moderator.id)
     return r({
       code: ModErrorCode.CantModerateSelf,
     });
 
+  // one of many spots where the name Sokora can be replaced to displayname of bot
   if (target.id == client.user.id)
     return r({
       code: ModErrorCode.CantModerateSokora,
     });
-
-  const targetMember = await safeMember(guild, target.id);
 
   const highestModPos = member.roles.highest.position;
   const highestTargetPos = targetMember.roles.highest.position;

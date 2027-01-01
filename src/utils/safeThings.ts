@@ -112,8 +112,12 @@ export async function safeRole(guild: Guild, id: string): Promise<Role> {
  * @param id - The ID of the member.
  * @returns A member.
  */
-export async function safeMember(guild: Guild, id: string): Promise<GuildMember> {
-  return guild.members.cache.get(id) ?? (await guild.members.fetch(id));
+export async function safeMember(guild: Guild, id: string): Promise<GuildMember | undefined> {
+  try {
+    return guild.members.cache.get(id) ?? (await guild.members.fetch(id));
+  } catch {
+    return undefined;
+  }
 }
 
 export async function safeMembers(guild: Guild): Promise<Collection<string, GuildMember>> {
