@@ -695,17 +695,6 @@ async function toggleHandler<K extends keyof TS, S extends SettingKeyFor<K>>(
   let value: ObjectState<K, S>["settingState"] = methods ? {} : { ...OSMGet(uID)?.settingState };
   const previousValue = methods ? await methods.getSettingPlease(key, cID) : value[cID];
 
-  console.debug(
-    "std tglHndl w/",
-    def,
-    "& key:",
-    key,
-    "& interaction",
-    interaction.customId,
-    "& setting",
-    setting,
-  );
-
   if (previousValue === false && key === "interkora" && setting.type === "BOOL") {
     const confirmModal = new ModalBuilder()
       .setCustomId(safeCustomId(cID))

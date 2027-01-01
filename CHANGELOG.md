@@ -66,6 +66,7 @@
 - Temporary bans above 24 days would either not work or unban the user early.
 - In some cases, permanent bans would be undone if a temporary ban existed prior.
 - /import now sends an error to us instead of showing that the bot "didn't respond in time".
+- Fixed a possible bajillion issues caused by `safeMember` being actually unsafe.
 
 ## 0.3.3 - 07/07/2026
 

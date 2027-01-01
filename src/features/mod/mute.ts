@@ -64,6 +64,7 @@ async function method(
     guild,
     target,
     action: "MUTE",
+    duration: durationMillisec,
     error: null,
   });
 }

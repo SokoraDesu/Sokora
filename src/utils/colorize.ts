@@ -49,7 +49,7 @@ export async function colorize(options: {
   const color =
     (await getColor(buffer, {
       quality: 5,
-      region: { x: 0.25, y: 0.25, width: 0.33, height: 0.5 },
+      region: { x: 0.25, y: 0.25, width: 0.33, height: 0.33 },
     })) ?? undefined;
 
   if (!color)
